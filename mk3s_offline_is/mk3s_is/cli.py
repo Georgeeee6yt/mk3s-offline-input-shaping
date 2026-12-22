@@ -240,7 +240,7 @@ def main(argv: list[str] | None = None) -> int:
     pt.set_defaults(func=cmd_translate)
 
     ps = sub.add_parser("simulate", help="Run corner vibration and low-speed quantization suites")
-    ps.add_argument("--out-dir", default="/home/antigravity/mk3s_offline_is/output")
+    ps.add_argument("--out-dir", default=str(Path(__file__).resolve().parents[1] / "output"), help="Output directory (default: mk3s_offline_is/output)")
     ps.add_argument("--freq", type=float, default=40.0)
     ps.add_argument("--zeta", type=float, default=0.1)
     ps.add_argument("--slot-us", type=int, default=1000)

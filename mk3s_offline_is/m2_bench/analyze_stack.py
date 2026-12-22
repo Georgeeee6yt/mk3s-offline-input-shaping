@@ -222,8 +222,15 @@ def get_ram_summary(elf_path: str) -> Dict[str, int]:
 
 
 def main() -> int:
-    elf_path = sys.argv[1] if len(sys.argv) > 1 else "/home/antigravity/Prusa-Firmware/build_is/build_gen/MK3S/MK3S_ENGLISH"
-    out_path = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("/home/antigravity/mk3s_offline_is/output/m2/stack_analysis_v2.txt")
+    if len(sys.argv) < 2:
+        print("Usage: analyze_stack.py <MK3S_ENGLISH ELF> [output.txt]", file=sys.stderr)
+        return 2
+    elf_path = sys.argv[1]
+    out_path = (
+        Path(sys.argv[2])
+        if len(sys.argv) > 2
+        else Path(__file__).resolve().parents[1] / "output" / "m2" / "stack_analysis_v2.txt"
+    )
 
     funcs, lines_by_func = parse_elf(elf_path)
     ram = get_ram_summary(elf_path)

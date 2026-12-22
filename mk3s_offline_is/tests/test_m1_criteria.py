@@ -1,5 +1,6 @@
 """End-to-end tests verifying all 6 M1 acceptance criteria."""
 
+import os
 from pathlib import Path
 
 import numpy as np
@@ -13,8 +14,13 @@ from mk3s_is.report import compute_file_metrics
 from mk3s_is.sampler import build_ist_and_wrapper
 from mk3s_is.simulator import run_corner_vibration_suite, run_low_speed_quantization_sweep
 
+# Optional real-file end-to-end test: point MK3S_REAL_GCODE at a sliced
+# Single_V4_020_OverhangFix.gcode, or drop it next to this test file.
 REAL_GCODE = Path(
-    "/home/antigravity/upload/06241c70-2558-4403-8c17-91e30f61d025/Single_V4_020_OverhangFix.gcode"
+    os.environ.get(
+        "MK3S_REAL_GCODE",
+        Path(__file__).resolve().parent / "Single_V4_020_OverhangFix.gcode",
+    )
 )
 
 
