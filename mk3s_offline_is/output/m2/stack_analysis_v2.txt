@@ -1,0 +1,110 @@
+=== MK3S Offline IS Playback: Exact Stack & Nested-ISR Audit (v2, 4-block ring) ===
+ELF: /home/antigravity/Prusa-Firmware/build_is/build_gen/MK3S/MK3S_ENGLISH
+Flash: 236,704 / 253,952 B (free 17,248 B)
+RAM (.data + .bss): 6,256 / 8,192 B
+  __bss_end offset: 0x1A70 (6,768 B)
+  STACK_GUARD_MARGIN: 32 B (guard @ 0x1A90)
+  Free SRAM (SP_top - __bss_end): 1,936 B
+  Usable stack above 32B guard: 1,904 B
+
+=== 1. All ATmega2560 ISR Vectors (+3 B HW 22-bit PC push) ===
+Vector        Source                          Self  Norm+3   All+3  sei?  Normal Worst Path
+__vector_5    INT4 (PowerPanic)                34B    688B    688B  True   __vector_5(34B) -> st_synchronize()(6B) -> manage_inactivity(bool)(8B) -> get_command()(58B) -> CardReader::printingHasFinished() [clone .constprop.226](0B)
+__vector_7    INT6 (Fan1 tach)                  8B     11B     11B  False  __vector_7(8B)
+__vector_8    INT7 (Fan0 tach)                 12B     15B     15B  False  __vector_8(12B)
+__vector_12   WDT                               3B      6B     61B  False  __vector_12(3B)
+__vector_14   TIMER2_COMPB (soft_pwm_isr)      21B     35B     79B  True   __vector_14(21B) -> Timer<unsigned short>::expired_cont(unsigned short)(tail,0B) -> Timer<unsigned short>::expired(unsigned short)(5B) -> millis2(0B)
+__vector_15   TIMER2_OVF (millis)               9B     12B     12B  False  __vector_15(9B)
+__vector_17   TIMER1_COMPA (stepper/IS)        27B    33B*    149B  no*   *IS playback=33B (calls: __umulhisi3, no sei); stock=149B
+__vector_23   TIMER0_OVF (heatbed_pwm)          9B     12B     12B  False  __vector_23(9B)
+__vector_25   USART0_RX                        13B     16B     16B  False  __vector_25(13B)
+__vector_29   ADC                              16B     22B     22B  False  __vector_29(16B) -> adc_setmux(unsigned char)(0B)
+__vector_36   USART1_RX                        13B     16B     16B  False  __vector_36(13B)
+__vector_42   TIMER4_COMPA (tone)               8B     11B     11B  False  __vector_42(8B)
+__vector_45   TIMER4_OVF (tone)                 8B     11B     11B  False  __vector_45(8B)
+__vector_47   TIMER5_COMPA (temp_mgr_isr)      16B    122B    122B  True   __vector_47(16B) -> temp_mgr_isr() [clone .lto_priv.425](13B) -> temp_runaway_check(unsigned char, float, float, float, bool)(30B) -> set_temp_error(TempErrorSource, unsigned char, TempErrorType)(3B) -> disable_heater()(1B)
+__vector_51   USART2_RX                        16B     26B     26B  False  __vector_51(16B) -> puts_P(4B)
+__vector_default default/other                     3B      6B     61B  False  __vector_default(3B)
+
+Notes on ISR nesting (ATmega2560 hardware clears global I-bit on ISR entry):
+  - __vector_47 (TIMER5_COMPA, temp_mgr_isr): disables OCIExA, calls sei() (Firmware/temperature.cpp:1966) -> preemptible!
+  - __vector_14 (TIMER2_COMPB, soft_pwm_isr): disables OCIE2B, calls sei() (Firmware/temperature.cpp:1334) -> preemptible!
+  - __vector_5  (INT4, PowerPanic): MASKED in EIMSK during IS playback -> 0 B during playback! (defense-in-depth guard also added)
+  - __vector_17 (TIMER1_COMPA, IS playback branch): NO sei(), leaf ISR, 33 B total (27 B push + 3 B HW PC + 3 B callee).
+  - __vector_12 (WDT) / __vector_14 fatal stack_error(): only fires on fatal crash/reset (non-returning).
+
+=== 2. Nested ISR Worst-Case Budget During IS Playback ===
+  Level 1: __vector_47 (TIMER5_COMPA / temp_mgr_isr)  = 122 B
+  Level 2: __vector_14 (TIMER2_COMPB / soft_pwm_isr)  =  35 B (normal; fatal xfdump path = 79 B)
+  Level 3: __vector_17(IS)                            =  33 B (USART2_RX=26B, ADC=22B, TIMER1_IS=33B, USART0=16B)
+  Level 4 (non-maskable HW corner): +__vector_51 (26B) impossible simultaneously with __vector_17 since leaf ISRs keep I=0!
+  => Total 3-level nested ISR stack (normal):           190 B
+  (If comparing to stock M2 report's v17+v23+v25=58B: now +132 B higher!)
+
+=== 3. Main-Thread Call Chain During IS Playback ===
+  main()                                :  29 B
+  + call -> process_commands()          :   3 B + 161 B (pro_push=18 + sp_frame=143 + arg_push=0)
+  + call -> is_playback_run()           :   3 B + 127 B (pro_push=18, sp_frame=109)
+  = Base depth inside is_playback_run() : 323 B
+
+  Direct callees of is_playback_run() during playback loop & init:
+    -> CardReader::openRawFile(SdFile&, char const*) [clone .constprop.179]  306 B | CardReader::openRawFile(SdFile&, char const*) [clone .constprop.179](96B) -> SdBaseFile::open(SdBaseFile*, char const*, unsigned char)(84B) -> SdBaseFile::open(SdBaseFile*, unsigned char const*, unsigned char)(15B) -> SdBaseFile::addCluster()(29B) -> SdVolume::fatPut(unsigned long, unsigned long)(16B) (pre-playback, lightweight walker, no presort)
+    -> SdBaseFile::close()                                    66 B | SdBaseFile::close()(2B) -> SdBaseFile::sync()(2B) -> SdBaseFile::cacheDirEntry(unsigned char)(2B) -> SdVolume::cacheRawBlock(unsigned long, bool)(5B) -> Sd2Card::readBlock(unsigned long, unsigned char*)(18B)
+    -> SdBaseFile::read(void*, unsigned int)                  87 B | SdBaseFile::read(void*, unsigned int)(22B) -> SdVolume::fatGet(unsigned long, unsigned long*)(8B) -> SdVolume::cacheRawBlock(unsigned long, bool)(5B) -> Sd2Card::readBlock(unsigned long, unsigned char*)(18B) -> Sd2Card::cardCommand(unsigned char, unsigned long)(9B)
+    -> SdBaseFile::~SdBaseFile()                              66 B | SdBaseFile::~SdBaseFile()(tail,0B) -> SdBaseFile::close()(2B) -> SdBaseFile::sync()(2B) -> SdBaseFile::cacheDirEntry(unsigned char)(2B) -> SdVolume::cacheRawBlock(unsigned long, bool)(5B)
+    -> __divsf3                                                9 B | __divsf3(0B) -> __divsf3x(0B) -> __fp_split3(0B)
+    -> __floatsisf                                             3 B | __floatsisf(0B)
+    -> __gesf2                                                 6 B | __gesf2(0B) -> __fp_pscA(0B)
+    -> __mulsf3                                                9 B | __mulsf3(0B) -> __mulsf3x(0B) -> __fp_split3(0B)
+    -> __subsf3                                                3 B | __subsf3(0B)
+    -> crashdet_use_eeprom_setting()                           6 B | crashdet_use_eeprom_setting()(0B) -> eeprom_read_byte(0B)
+    -> disable_heater()                                       48 B | disable_heater()(1B) -> temp_mgr_pid()(32B) -> __fixsfsi(0B) -> __fixunssfsi(0B) -> __fp_splitA(0B)
+    -> is_crc16_ccitt.constprop.155                            5 B | is_crc16_ccitt.constprop.155(2B)
+    -> is_drain_events()                                      21 B | is_drain_events()(9B) -> __fixsfsi(0B) -> __fixunssfsi(0B) -> __fp_splitA(0B)
+    -> is_playback_run::{lambda()#1}::operator()() const     108 B | is_playback_run::{lambda()#1}::operator()() const(18B) -> SdBaseFile::read(void*, unsigned int)(22B) -> SdVolume::fatGet(unsigned long, unsigned long*)(8B) -> SdVolume::cacheRawBlock(unsigned long, bool)(5B) -> Sd2Card::readBlock(unsigned long, unsigned char*)(18B)
+    -> lcd_return_to_status()                                 38 B | lcd_return_to_status()(0B) -> menu_goto(void (*)(), int, bool, bool)(1B) -> Sound_MakeSound(eSOUND_TYPE)(0B) -> backlight_wake(unsigned char)(5B) -> backlight_update()(0B)
+    -> lcd_setstatuspgm(char const*)                          22 B | lcd_setstatuspgm(char const*)(2B) -> lcd_message_check(unsigned char) [clone .lto_priv.494](tail,0B) -> Timer<unsigned long>::expired(unsigned long)(11B) -> millis2(0B)
+    -> lround                                                  6 B | lround(0B) -> __fp_splitA(0B)
+    -> manage_heater()                                       116 B | manage_heater()(31B) -> ThermalStop(bool)(5B) -> print_stop(bool, bool)(2B) -> CardReader::closefile(bool) [clone .constprop.355](0B) -> SdBaseFile::close()(2B) (stop_and_save_print_to_ram guarded off)
+    -> manage_inactivity(bool)                               312 B | manage_inactivity(bool)(8B) -> restore_print_from_ram_and_continue(float)(28B) -> plan_buffer_line(float, float, float, float const&, float, float const*, unsigned int)(151B) -> manage_heater()(31B) -> ThermalStop(bool)(5B) (get_command() guarded off)
+    -> memcmp                                                  3 B | memcmp(0B)
+    -> mesh_bed_leveling::get_z(float, float) [clone .constprop.352]   43 B | mesh_bed_leveling::get_z(float, float) [clone .constprop.352](28B) -> BED_X(unsigned char)(0B) -> __addsf3(0B) -> __addsf3x(0B) -> __fp_pscA(0B)
+    -> millis2                                                 3 B | millis2(0B)
+    -> plan_set_position_curposXYZE()                         72 B | plan_set_position_curposXYZE()(26B) -> mesh_bed_leveling::get_z(float, float) [clone .constprop.352](28B) -> BED_X(unsigned char)(0B) -> __addsf3(0B) -> __addsf3x(0B)
+    -> print_stop(bool, bool)                                 74 B | print_stop(bool, bool)(2B) -> CardReader::closefile(bool) [clone .constprop.355](0B) -> SdBaseFile::close()(2B) -> SdBaseFile::sync()(2B) -> SdBaseFile::cacheDirEntry(unsigned char)(2B)
+    -> st_get_position(unsigned char)                          3 B | st_get_position(unsigned char)(0B)
+    -> st_set_position(long const*)                            3 B | st_set_position(long const*)(0B)
+    -> st_synchronize()                                      125 B | st_synchronize()(6B) -> manage_heater()(31B) -> ThermalStop(bool)(5B) -> print_stop(bool, bool)(2B) -> CardReader::closefile(bool) [clone .constprop.355](0B) (called pre-playback, stock empty queue)
+    -> strncmp                                                 3 B | strncmp(0B)
+
+  Explicit indirect call resolution for lcd_update(0) -> menu_lcd_lcdupdate_func() -> (*menu_menu)():
+    lcd_update(0) [eijmp tail] -> menu_lcd_lcdupdate_func() [direct, excl SD-swap/lcd_commands]: 72 B | menu_lcd_lcdupdate_func()(2B) -> prusa_statistics(unsigned char)(1B) -> prusa_stat_temperatures()(0B) -> MarlinSerial::printFloat(double, unsigned char)(9B) -> MarlinSerial::print(long, int) [clone .part.1](tail,4B)
+    (*menu_menu) = lcd_status_screen()                          total= 107 B (menu= 99B) | lcd_status_screen()(26B) -> lcdui_print_status_line()(tail,9B) -> lcd_print(long, int) [clone .part.3](tail,4B) -> lcd_printNumber(unsigned long, unsigned char)(42B) -> lcd_write(unsigned char) [clone .lto_priv.442](15B)
+    (*menu_menu) = lcd_main_menu() [clone .lto_priv.458]        total= 112 B (menu=104B) | lcd_main_menu() [clone .lto_priv.458](3B) -> menu_item_function_E(Sheet const&, void (*)()) [clone .constprop.17](32B) -> sprintf_P(18B) -> vfprintf(33B) -> __ftoa_engine(6B)
+    (*menu_menu) = lcd_tune_menu()                              total= 101 B (menu= 93B) | lcd_tune_menu()(4B) -> menuitems_temperature_common() [clone .lto_priv.441](4B) -> menu_item_edit_P(char const*, void*, unsigned char, int, int, int)(13B) -> menu_draw_P(char, char const*, int)(8B) -> lcd_printf_P(char const*, ...)(2B)
+    (*menu_menu) = lcd_babystep_z() [clone .lto_priv.400]       total= 373 B (menu=365B) | lcd_babystep_z() [clone .lto_priv.400](33B) -> check_babystep()(1B) -> lcd_show_fullscreen_message_and_wait_P(char const*)(8B) -> delay_keep_alive(unsigned int)(2B) -> manage_inactivity(bool)(8B)
+    (*menu_menu) = lcd_sdcard_stop()                            total=  54 B (menu= 46B) | lcd_sdcard_stop()(1B) -> menu_item_function_P(char const*, void (*)())(2B) -> menu_draw_item_puts_P(char, char const*)(3B) -> lcd_print_pad_P(char const*, unsigned char)(3B) -> lcd_write(unsigned char) [clone .lto_priv.442](15B)
+    (*menu_menu) = lcd_print_stop()                             IS-mode=   6 B (calls print_stop->req_stop; stock=71B)
+    (*menu_menu) = lcd_pause_print()                            IS-mode=   3 B (returns via guard; stock=119B)
+    (*menu_menu) = lcd_resume_print()                           IS-mode=   3 B (returns via guard; stock=651B)
+
+=== 4. Total Worst-Case Stack & Free-RAM Margin (4-Block Ring) ===
+  [IS Playback — ACTIVE (4 blocks = 488 ms, +512 B slot3)]
+    Base (main -> process_commands -> is_playback_run)   :  323 B
+    Worst callee (lcd_babystep_z() [clone .lto_priv.400]):  373 B
+      (note: openRawFile pre-playback = 306 B; lcd_update worst = 373 B; read_and_validate_next = 108 B)
+    3-level nested ISR (v47 + v14 + v17_IS)              :  190 B
+    TOTAL WORST-CASE IS PLAYBACK STACK                   :  886 B
+    Available SRAM above __bss_end                       : 1936 B
+    STACK HEADROOM (vs __bss_end)                        : 1050 B
+    STACK HEADROOM (vs 32 B STACK_GUARD_MARGIN)          : 1018 B
+
+  [Check: What if a user triggers Stop -> print_stop() right on playback exit (still inside is_playback_run)?]
+    base(323) + print_stop(74) + nested_ISR(306) = 703 B (margin vs 32B guard: 1201 B)
+
+  [Stock Marlin Worst-Case (non-playback G80/M45 Wizard, static upper bound)]
+    main() worst-case static call tree                   : 1346 B  (path: main(29B) -> process_commands() [clone .part.47](339B) -> gcode_M45(bool, signed char) [clone .constprop.76](238B) -> sample_mesh_and_store_reference()(28B) -> homeaxis(unsigned char, unsigned char, unsigned char*)(42B) -> check_Z_crash()(0B))
+    + 3-level nested ISR (v47=122 + v14=35 + stock_v17=149):  306 B
+    TOTAL CONSERVATIVE STOCK STACK                       : 1652 B
+    HEADROOM (vs __bss_end / vs 32 B guard)              :  284 B /  252 B
+    (Note: static call tree overcounts disjoint arg pushes inside process_commands() by 178 B -> realistic stock ~1474 B, margin vs 32B guard ~430 B)

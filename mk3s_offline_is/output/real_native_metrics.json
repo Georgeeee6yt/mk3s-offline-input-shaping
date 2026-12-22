@@ -1,0 +1,88 @@
+{
+  "source_file": "/home/antigravity/upload/06241c70-2558-4403-8c17-91e30f61d025/Single_V4_020_OverhangFix.gcode",
+  "ist_file": "/home/antigravity/mk3s_offline_is/output/sgl_v4.ist",
+  "ist_size_bytes": 7905280,
+  "ist_size_mb": 7.9053,
+  "total_data_blocks": 15439,
+  "total_time_slots": 1883195,
+  "slot_us": 1000,
+  "duration_s": 1883.195,
+  "duration_mm_ss": "31m 23.19s",
+  "bytes_per_s": 4197.8,
+  "safe_pause_blocks": 1,
+  "event_count": 262,
+  "max_steps_per_slot": {
+    "X": 18,
+    "Y": 20,
+    "Z": 5,
+    "E": 9
+  },
+  "max_dominant_step_rate_hz": 20000.0,
+  "max_total_pulse_rate_hz": 27000.0,
+  "p99_total_pulse_rate_hz": 20000.0,
+  "endpoint_error_steps": {
+    "X": 0,
+    "Y": 0,
+    "Z": 0,
+    "E": 0
+  },
+  "expected_end_steps": {
+    "X": 11878,
+    "Y": 10206,
+    "Z": 4800,
+    "E": 841170
+  },
+  "decoded_end_steps": {
+    "X": 11878,
+    "Y": 10206,
+    "Z": 4800,
+    "E": 841170
+  },
+  "net_extrusion_target_mm": 3004.179395,
+  "net_extrusion_decoded_mm": 3004.178571,
+  "extrusion_error_pct": 2.7e-05,
+  "overflow_count": 0,
+  "block_start_mismatch_count": 0,
+  "cont_peak_vel_mm_s": {
+    "X": 174.771,
+    "Y": 200.0,
+    "Z": 10.962,
+    "E": 30.822
+  },
+  "cont_peak_accel_mm_s2": {
+    "X": 1800.0,
+    "Y": 1200.0,
+    "Z": 200.0,
+    "E": 1818.87
+  },
+  "cont_peak_jerk_step_mm_s": {
+    "X": 8.0,
+    "Y": 8.0,
+    "Z": 0.4,
+    "E": 2.51
+  },
+  "max_vel_limits_mm_s": {
+    "X": 200.0,
+    "Y": 200.0,
+    "Z": 12.0,
+    "E": 120.0
+  },
+  "max_accel_limits_mm_s2": {
+    "X": 1800.0,
+    "Y": 1200.0,
+    "Z": 200.0,
+    "E": 5000.0
+  },
+  "pa_peak_offset_mm": 0.23698,
+  "pa_peak_vel_mm_s": 10.916,
+  "pa_peak_accel_mm_s2": 1787.84,
+  "e_base_vel_limit_mm_s": 120.0,
+  "e_base_accel_limit_mm_s2": 5000.0,
+  "warnings_count": 0,
+  "notes_count": 1,
+  "elapsed_s": 9.883,
+  "warnings": [],
+  "notes": [
+    "Line 49: Ignored LA 1.0 fallback M900 K=18.0 (already locked to LA 1.5 K=0.04)"
+  ]
+}

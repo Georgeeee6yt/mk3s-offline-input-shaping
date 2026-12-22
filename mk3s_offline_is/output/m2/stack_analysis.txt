@@ -1,0 +1,65 @@
+=== EXACT ATmega2560 STACK FRAMES (case-insensitive hex, +3B return PC per call/ISR) ===
+Static SRAM usage (MOD MK3S_ENGLISH): 5,743 / 8,192 B => 2,449 B free for stack
+Static SRAM usage (MOD MK3S_lang_base): 5,734 / 8,192 B => 2,458 B free for stack
+
+--- Core playback path frames ---
+  MOD   25 B (push= 2, frame= 23)  main
+  MOD  161 B (push=18, frame=143)  process_commands() [clone .part.47]
+  MOD  124 B (push=18, frame=106)  is_playback_run
+  MOD   18 B (push=18, frame=  0)  is_playback_run::{lambda()#1}::operator()() const
+  MOD   25 B (push=12, frame= 13)  CardReader::diveSubfolder(char const*&) [clone .constprop.229]
+  MOD   84 B (push=18, frame= 66)  SdBaseFile::open(SdBaseFile*, char const*, unsigned char)
+  MOD   15 B (push=15, frame=  0)  SdBaseFile::open(SdBaseFile*, unsigned char const*, unsigned char)
+  MOD   18 B (push=18, frame=  0)  SdBaseFile::read(void*, unsigned int)
+  MOD   18 B (push=18, frame=  0)  Sd2Card::readBlock(unsigned long, unsigned char*)
+  MOD    9 B (push= 9, frame=  0)  Sd2Card::cardCommand(unsigned char, unsigned long)
+  MOD    4 B (push= 4, frame=  0)  Sd2Card::waitNotBusy(unsigned int) [clone .constprop.360]
+  MOD    5 B (push= 5, frame=  0)  SdVolume::cacheRawBlock(unsigned long, bool)
+  MOD    8 B (push= 8, frame=  0)  SdVolume::fatGet(unsigned long, unsigned long*)
+  MOD   15 B (push=15, frame=  0)  manage_heater()
+  MOD    4 B (push= 4, frame=  0)  manage_inactivity(bool)
+  MOD    0 B (push= 0, frame=  0)  lcd_update(unsigned char)
+  MOD   18 B (push=18, frame=  0)  mesh_bed_leveling::get_z(float, float) [clone .constprop.353]
+  MOD   26 B (push=14, frame= 12)  plan_set_position_curposXYZE()
+  MOD    9 B (push= 9, frame=  0)  is_drain_events()
+  MOD    1 B (push= 1, frame=  0)  disable_heater()
+  MOD    2 B (push= 2, frame=  0)  st_synchronize()
+  MOD    0 B (push= 0, frame=  0)  st_get_position(unsigned char)
+  MOD    0 B (push= 0, frame=  0)  st_set_position(long const*)
+  MOD    0 B (push= 0, frame=  0)  millis2
+
+--- Interrupt vectors (ATmega2560, 3B return PC + 5B entry not extra stack) ---
+  ISR   28 B (+3B PC =  31 B)  (push=28, frame=  0)  __vector_5
+  ISR   27 B (+3B PC =  30 B)  (push=27, frame=  0)  __vector_17
+  ISR   21 B (+3B PC =  24 B)  (push=21, frame=  0)  __vector_14
+  ISR   16 B (+3B PC =  19 B)  (push=16, frame=  0)  __vector_29
+  ISR   16 B (+3B PC =  19 B)  (push=16, frame=  0)  __vector_51
+  ISR   16 B (+3B PC =  19 B)  (push=16, frame=  0)  __vector_47
+  ISR   13 B (+3B PC =  16 B)  (push=13, frame=  0)  __vector_36
+  ISR   13 B (+3B PC =  16 B)  (push=13, frame=  0)  __vector_25
+  ISR   12 B (+3B PC =  15 B)  (push=12, frame=  0)  __vector_8
+  ISR    9 B (+3B PC =  12 B)  (push= 9, frame=  0)  __vector_23
+  ISR    9 B (+3B PC =  12 B)  (push= 9, frame=  0)  __vector_15
+  ISR    8 B (+3B PC =  11 B)  (push= 8, frame=  0)  __vector_7
+  ISR    8 B (+3B PC =  11 B)  (push= 8, frame=  0)  __vector_45
+  ISR    8 B (+3B PC =  11 B)  (push= 8, frame=  0)  __vector_42
+  ISR    3 B (+3B PC =   6 B)  (push= 3, frame=  0)  __vector_default
+  ISR    3 B (+3B PC =   6 B)  (push= 3, frame=  0)  __vector_12
+
+=== WORST-CASE STACK SUMS (vs 2,449 B free static SRAM on MK3S_ENGLISH) ===
+Caller chain main -> process_commands: 192 B
+Path A (8.3 root filename, skips chdir/presort): 794 B
+  is_playback_run(124+3) -> st_synchronize()(2+3) -> manage_inactivity(bool)(4+3) -> get_command()(52+3) -> CardReader::printingHasFinished() [clone .constprop.227](0+3) -> CardReader::openFileReadFilteredGcode(char const*, bool) [clone .constprop.228](11+3) -> CardReader::getfilename(unsigned int, char const*) [clone .constprop.260](42+3) -> CardReader::lsDive(char const*, SdFile, char const*, CardReader::LsAction, CardReader::ls_param) [clone .constprop.262](136+3) -> SdBaseFile::open(SdBaseFile*, char const*, unsigned char)(84+3) -> SdBaseFile::open(SdBaseFile*, unsigned char const*, unsigned char)(15+3) -> SdBaseFile::addCluster()(29+3) -> SdVolume::fatPut(unsigned long, unsigned long)(16+3) -> SdVolume::cacheRawBlock(unsigned long, bool)(5+3) -> Sd2Card::readBlock(unsigned long, unsigned char*)(18+3) -> Sd2Card::cardCommand(unsigned char, unsigned long)(9+3) -> Sd2Card::waitNotBusy(unsigned int) [clone .constprop.360](4+3) -> millis2(0+3)
+Path B (full static DFS incl. subdir presort):   961 B
+  is_playback_run(124+3) -> CardReader::diveSubfolder(char const*&) [clone .constprop.229](25+3) -> CardReader::chdir(char const*, bool) [clone .constprop.231](43+3) -> CardReader::presort() [clone .constprop.225](79+3) -> lcd_show_fullscreen_message_and_wait_P(char const*)(8+3) -> delay_keep_alive(unsigned int)(2+3) -> manage_inactivity(bool)(4+3) -> get_command()(52+3) -> CardReader::printingHasFinished() [clone .constprop.227](0+3) -> CardReader::openFileReadFilteredGcode(char const*, bool) [clone .constprop.228](11+3) -> CardReader::getfilename(unsigned int, char const*) [clone .constprop.260](42+3) -> CardReader::lsDive(char const*, SdFile, char const*, CardReader::LsAction, CardReader::ls_param) [clone .constprop.262](136+3) -> SdBaseFile::open(SdBaseFile*, char const*, unsigned char)(84+3) -> SdBaseFile::open(SdBaseFile*, unsigned char const*, unsigned char)(15+3) -> SdBaseFile::addCluster()(29+3) -> SdVolume::fatPut(unsigned long, unsigned long)(16+3) -> SdVolume::cacheRawBlock(unsigned long, bool)(5+3) -> Sd2Card::readBlock(unsigned long, unsigned char*)(18+3) -> Sd2Card::cardCommand(unsigned char, unsigned long)(9+3) -> Sd2Card::waitNotBusy(unsigned int) [clone .constprop.360](4+3) -> millis2(0+3)
+Path C1 (active loop: read_and_validate_next):   423 B
+  is_playback_run::{lambda()#1}::operator()() const(18+3) -> SdBaseFile::read(void*, unsigned int)(18+3) -> SdVolume::fatGet(unsigned long, unsigned long*)(8+3) -> SdVolume::cacheRawBlock(unsigned long, bool)(5+3) -> Sd2Card::readBlock(unsigned long, unsigned char*)(18+3) -> Sd2Card::cardCommand(unsigned char, unsigned long)(9+3) -> Sd2Card::waitNotBusy(unsigned int) [clone .constprop.360](4+3) -> millis2(0+3)
+Path C2 (active loop: manage_heater):            464 B
+  manage_heater()(15+3) -> checkFans()(10+3) -> lcd_pause_print()(0+3) -> stop_and_save_print_to_ram(float, float)(9+3) -> enquecommandf_P(char const*, ...)(32+3) -> vsnprintf_P(18+3) -> vfprintf(33+3) -> fputc(4+3)
+Path C3 (active loop: mbl.get_z):                343 B
+Max single ISR stack (no nesting): 31 B (__vector_5); Timer1 (__vector_17) = 30 B
+Conservative stacked ISRs (T1+T0+USART0): 58 B
+Indirect/libgcc/vfprintf reserve: 128 B
+TOTAL worst-case root-filename (Path A + stacked ISRs + reserve): 980 B  => MARGIN = 1469 B
+TOTAL worst-case full-DFS      (Path B + stacked ISRs + reserve): 1147 B  => MARGIN = 1302 B
+Stock reference main->process_commands frame: 192 B (vs MOD 192 B)

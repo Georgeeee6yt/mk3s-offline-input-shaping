@@ -1,0 +1,20 @@
+[32m=== M2 simavr ATmega2560 @ 16 MHz Benchmark ===.
+[0m[32mCRC vec="123456789": 0x29B1 (exp 0x29B1) PASS.
+[0m[32mCRC real hdr: stored=0x57E4 calc=0x57E4 PASS.
+[0m[32mCRC real blk0: stored=0x5C72 calc=0x5C72 PASS.
+[0m[32mCRC 512B time: 23590 cycles (1.47 ms).
+[0m[32mSLOT M= 0: n_isrs= 1 (exp= 1) sum_ticks=2000 (exp=2000) body_cyc[min=379 max=379 tot=379].
+[0m[32mSLOT M= 1: n_isrs= 1 (exp= 1) sum_ticks=2000 (exp=2000) body_cyc[min=446 max=446 tot=446].
+[0m[32mSLOT M= 7: n_isrs= 7 (exp= 7) sum_ticks=2000 (exp=2000) body_cyc[min=108 max=446 tot=1114].
+[0m[32mSLOT M=13: n_isrs=13 (exp=13) sum_ticks=2000 (exp=2000) body_cyc[min=108 max=446 tot=1786].
+[0m[32mSLOT M=20: n_isrs=20 (exp=20) sum_ticks=2000 (exp=2000) body_cyc[min=108 max=446 tot=2498].
+[0m[32mSLOT M=21: n_isrs=11 (exp=11) sum_ticks=2000 (exp=2000) body_cyc[min=157 max=446 tot=2052].
+[0m[32mSLOT M=34: n_isrs=17 (exp=17) sum_ticks=2000 (exp=2000) body_cyc[min=157 max=495 tot=3051].
+[0m[32mSLOT M=40: n_isrs=20 (exp=20) sum_ticks=2000 (exp=2000) body_cyc[min=157 max=495 tot=3478].
+[0m[32mBODY_CYC steady_l1(M=20,4ax)=108.
+[0m[32mBODY_CYC wc_load_l1(M=20,4ax,wrap,4dir,mbl,lz)=548.
+[0m[32mBODY_CYC steady_l2(M=40,4ax)=157.
+[0m[32mBODY_CYC wc_load_l2(M=40,4ax,wrap,4dir,mbl,lz)=594.
+[0m[32mDONE.
+[0mLoaded 8162 .text at address 0x0
+Loaded 512 .data

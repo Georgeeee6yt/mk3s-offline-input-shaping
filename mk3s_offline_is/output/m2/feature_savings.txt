@@ -1,0 +1,7 @@
+Baseline MOD MK3S_lang_base (all stock features): Flash=252,746 B, RAM=5,734 B [OK]
+  vs MK3S_ENGLISH (drop 14-lang support): Flash=235,546 B (saves 17,200 B), RAM=5,743 B (-9 B)
+  Disable XFLASH_DUMP (D20/D21/D22)       : BUILD_FAILED
+  Disable THERMAL_MODEL_DEBUG (D70 log)   : Flash=252,326 B (saves   420 B), RAM=5,717 B (saves  +17 B)
+  Disable DEBUG_DCODES (D-codes)          : Flash=252,746 B (saves     0 B), RAM=5,734 B (saves   +0 B)
+  Disable PRUSA_FARM (farm mode)          : Flash=252,746 B (saves     0 B), RAM=5,734 B (saves   +0 B)
+Restored baseline check: Flash=252,746 B, RAM=5,734 B [OK]

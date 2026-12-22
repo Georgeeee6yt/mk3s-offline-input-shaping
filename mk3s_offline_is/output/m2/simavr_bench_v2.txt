@@ -1,0 +1,25 @@
+=== M2 simavr ATmega2560 @ 16 MHz Benchmark ===.
+CRC vec="123456789": 0x29B1 (exp 0x29B1) PASS.
+CRC real hdr: stored=0x57E4 calc=0x57E4 PASS.
+CRC real blk0: stored=0x5C72 calc=0x5C72 PASS.
+CRC 512B time: 23085 cycles (1.44 ms).
+SLOT M= 0: n_isrs= 1 (exp= 1) sum_ticks=2000 (exp=2000) body_cyc[min=384 max=384 tot=384].
+SLOT M= 1: n_isrs= 1 (exp= 1) sum_ticks=2000 (exp=2000) body_cyc[min=451 max=451 tot=451].
+SLOT M= 7: n_isrs= 7 (exp= 7) sum_ticks=2000 (exp=2000) body_cyc[min=108 max=451 tot=1119].
+SLOT M=13: n_isrs=13 (exp=13) sum_ticks=2000 (exp=2000) body_cyc[min=108 max=451 tot=1791].
+SLOT M=20: n_isrs=20 (exp=20) sum_ticks=2000 (exp=2000) body_cyc[min=108 max=451 tot=2503].
+SLOT M=21: n_isrs=11 (exp=11) sum_ticks=2000 (exp=2000) body_cyc[min=157 max=451 tot=2057].
+SLOT M=34: n_isrs=17 (exp=17) sum_ticks=2000 (exp=2000) body_cyc[min=157 max=500 tot=3056].
+SLOT M=40: n_isrs=20 (exp=20) sum_ticks=2000 (exp=2000) body_cyc[min=157 max=500 tot=3483].
+BODY_CYC steady_l1(M=20,4ax)=108.
+BODY_CYC wc_load_l1(M=20,4ax,wrap,4dir,mbl,lz)=556.
+BODY_CYC steady_l2(M=40,4ax)=157.
+BODY_CYC wc_load_l2(M=40,4ax,wrap,4dir,mbl,lz)=602.
+TEST_A 4-block wrap (6 blocks): wr=2 rd=2 cnt=0 pos=(30,6,6,18) exp=(30,6,6,18) PASS.
+TEST_B safe-boundary pause/resume: x_pause=20(exp 20) hold=OK x_end=32(exp 32) PASS.
+TEST_C mid-move decel pause/resume: ocr100->800(exp 800) mono=OK hold=OK x_end=80(exp 80) PASS.
+TEST_D1 safe-boundary stop: rd=1(exp 1) x=12(exp 12) PASS.
+TEST_D2 mid-move decel stop: ocr100->800(exp 800) scale=128 PASS.
+DONE.
+Loaded 10500 .text at address 0x0
+Loaded 918 .data

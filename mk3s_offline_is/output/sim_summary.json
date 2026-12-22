@@ -1,0 +1,53 @@
+{
+  "corner_suite": [
+    {
+      "freq_sys_hz": 36.0,
+      "unshaped_peak_vib_um": 75.651,
+      "shaped_peak_vib_um": 9.147,
+      "reduction_pct": 87.91,
+      "unshaped_cont_peak_vib_um": 76.207,
+      "shaped_cont_peak_vib_um": 8.717,
+      "cont_reduction_pct": 88.56
+    },
+    {
+      "freq_sys_hz": 40.0,
+      "unshaped_peak_vib_um": 62.583,
+      "shaped_peak_vib_um": 0.136,
+      "reduction_pct": 99.78,
+      "unshaped_cont_peak_vib_um": 64.257,
+      "shaped_cont_peak_vib_um": 0.0,
+      "cont_reduction_pct": 100.0
+    },
+    {
+      "freq_sys_hz": 44.0,
+      "unshaped_peak_vib_um": 44.491,
+      "shaped_peak_vib_um": 5.457,
+      "reduction_pct": 87.74,
+      "unshaped_cont_peak_vib_um": 47.283,
+      "shaped_cont_peak_vib_um": 5.408,
+      "cont_reduction_pct": 88.56
+    }
+  ],
+  "low_speed_summary": {
+    "1000": {
+      "max_edge_err_um": 5.0,
+      "max_cont_pos_err_um": 9.95,
+      "max_cont_pos_err_speed": 20.2,
+      "max_cont_rms_err_um": 4.111,
+      "worst_vib_peak_um": 16.458,
+      "worst_vib_speed": 9.6,
+      "max_jitter_ratio": 3.0,
+      "max_jitter_speed": 5.0
+    },
+    "500": {
+      "max_edge_err_um": 5.0,
+      "max_cont_pos_err_um": 9.95,
+      "max_cont_pos_err_speed": 20.2,
+      "max_cont_rms_err_um": 4.069,
+      "worst_vib_peak_um": 16.565,
+      "worst_vib_speed": 19.6,
+      "max_jitter_ratio": 3.0,
+      "max_jitter_speed": 10.0
+    }
+  }
+}

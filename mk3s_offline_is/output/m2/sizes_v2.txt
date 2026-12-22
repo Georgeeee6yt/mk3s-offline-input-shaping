@@ -1,0 +1,49 @@
+=== Stock Baseline ===
+AVR Memory Usage
+----------------
+Device: atmega2560
+
+Program:  230956 bytes (88.1% Full)
+(.text + .data + .bootloader)
+
+Data:       5665 bytes (69.2% Full)
+(.data + .bss + .noinit)
+
+
+AVR Memory Usage
+----------------
+Device: atmega2560
+
+Program:  248134 bytes (94.7% Full)
+(.text + .data + .bootloader)
+
+Data:       5654 bytes (69.0% Full)
+(.data + .bss + .noinit)
+
+
+=== M2 Addendum (4-block ring + safety guards + pause/stop + MMU2 guard) ===
+AVR Memory Usage
+----------------
+Device: atmega2560
+
+Program:  236704 bytes (90.3% Full)
+(.text + .data + .bootloader)
+
+Data:       6256 bytes (76.4% Full)
+(.data + .bss + .noinit)
+
+
+AVR Memory Usage
+----------------
+Device: atmega2560
+
+Program:  253922 bytes (96.9% Full)
+(.text + .data + .bootloader)
+
+Data:       6247 bytes (76.3% Full)
+(.data + .bss + .noinit)
+
+
+   text	   data	    bss	    dec	    hex	filename
+ 236402	    302	   5954	 242658	  3b3e2	build_is/build_gen/MK3S/MK3S_ENGLISH
+ 253626	    296	   5951	 259873	  3f721	build_is/build_gen/MK3S/MK3S_lang_base

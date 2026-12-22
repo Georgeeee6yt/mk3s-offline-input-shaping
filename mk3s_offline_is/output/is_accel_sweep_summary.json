@@ -1,0 +1,127 @@
+[
+  {
+    "case": "stock_1800x1200_unshaped",
+    "accel_xy_override": null,
+    "shaper": "none",
+    "dither": "none",
+    "duration_s": 131.225,
+    "total_blocks": 1101,
+    "safe_pause_blocks": 55,
+    "ist_size_kb": 551.0,
+    "peak_accel_xy": [
+      1800.0,
+      1200.0
+    ],
+    "max_dom_hz": 15000.0,
+    "max_tot_hz": 31000.0,
+    "endpoint_err": {
+      "X": 0,
+      "Y": 0,
+      "Z": 0,
+      "E": 0
+    },
+    "extrusion_err_pct": 0.0,
+    "overflow_count": 0,
+    "time_saved_pct": 0.0
+  },
+  {
+    "case": "stock_1800x1200_zv_hperrfb",
+    "accel_xy_override": null,
+    "shaper": "zv",
+    "dither": "hp_errfb",
+    "duration_s": 131.237,
+    "total_blocks": 1102,
+    "safe_pause_blocks": 56,
+    "ist_size_kb": 551.5,
+    "peak_accel_xy": [
+      1800.0,
+      1200.0
+    ],
+    "max_dom_hz": 17000.0,
+    "max_tot_hz": 32000.0,
+    "endpoint_err": {
+      "X": 0,
+      "Y": 0,
+      "Z": 0,
+      "E": 0
+    },
+    "extrusion_err_pct": 0.0,
+    "overflow_count": 0,
+    "time_saved_pct": -0.01
+  },
+  {
+    "case": "is_accel2500_zv_hperrfb",
+    "accel_xy_override": 2500.0,
+    "shaper": "zv",
+    "dither": "hp_errfb",
+    "duration_s": 122.017,
+    "total_blocks": 1028,
+    "safe_pause_blocks": 67,
+    "ist_size_kb": 514.5,
+    "peak_accel_xy": [
+      2500.0,
+      2500.0
+    ],
+    "max_dom_hz": 16000.0,
+    "max_tot_hz": 32000.0,
+    "endpoint_err": {
+      "X": 0,
+      "Y": 0,
+      "Z": 0,
+      "E": 0
+    },
+    "extrusion_err_pct": 0.0,
+    "overflow_count": 0,
+    "time_saved_pct": 7.02
+  },
+  {
+    "case": "is_accel3500_zv_hperrfb",
+    "accel_xy_override": 3500.0,
+    "shaper": "zv",
+    "dither": "hp_errfb",
+    "duration_s": 117.092,
+    "total_blocks": 992,
+    "safe_pause_blocks": 67,
+    "ist_size_kb": 496.5,
+    "peak_accel_xy": [
+      3500.0,
+      3500.0
+    ],
+    "max_dom_hz": 17000.0,
+    "max_tot_hz": 32000.0,
+    "endpoint_err": {
+      "X": 0,
+      "Y": 0,
+      "Z": 0,
+      "E": 0
+    },
+    "extrusion_err_pct": 0.0,
+    "overflow_count": 0,
+    "time_saved_pct": 10.77
+  },
+  {
+    "case": "is_accel4000_zv_hperrfb",
+    "accel_xy_override": 4000.0,
+    "shaper": "zv",
+    "dither": "hp_errfb",
+    "duration_s": 115.478,
+    "total_blocks": 979,
+    "safe_pause_blocks": 66,
+    "ist_size_kb": 490.0,
+    "peak_accel_xy": [
+      4000.0,
+      4000.0
+    ],
+    "max_dom_hz": 16000.0,
+    "max_tot_hz": 32000.0,
+    "endpoint_err": {
+      "X": 0,
+      "Y": 0,
+      "Z": 0,
+      "E": 0
+    },
+    "extrusion_err_pct": 0.0,
+    "overflow_count": 0,
+    "time_saved_pct": 12.0
+  }
+]

@@ -1,0 +1,408 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 1614afb7..8df7e31c 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -217,6 +217,7 @@ set(FW_SOURCES
+     first_lay_cal.cpp
+     heatbed_pwm.cpp
+     host.cpp
++    is_playback.cpp
+     la10compat.cpp
+     language.c
+     lcd.cpp
+diff --git a/Firmware/Filament_sensor.cpp b/Firmware/Filament_sensor.cpp
+index 0420b911..139a2750 100644
+--- a/Firmware/Filament_sensor.cpp
++++ b/Firmware/Filament_sensor.cpp
+@@ -12,6 +12,9 @@
+ #include "planner.h"
+ #include "temperature.h"
+ #include "ultralcd.h"
++#include "is_playback.h"
+ 
+ #ifdef FILAMENT_SENSOR
+ FSensorBlockRunout::FSensorBlockRunout() {
+@@ -134,6 +137,9 @@ void Filament_sensor::triggerFilamentRemoved() {
+         )
+         && !(
+             saved_printing
++#ifdef IS_OFFLINE_PLAYBACK
++            || is_playback_active
++#endif
+             || MMU2::mmu2.Enabled() // quick and dirty hack to prevent spurious runouts just before the toolchange
+             || (lcd_commands_type == LcdCommands::Layer1Cal)
+             || eeprom_read_byte((uint8_t *)EEPROM_WIZARD_ACTIVE)
+diff --git a/Firmware/Marlin_main.cpp b/Firmware/Marlin_main.cpp
+index 65d1799a..4a6756d1 100644
+--- a/Firmware/Marlin_main.cpp
++++ b/Firmware/Marlin_main.cpp
+@@ -63,6 +63,9 @@
+ #include "planner.h"
+ #include "host.h"
+ #include "stepper.h"
++#include "is_playback.h"
+ #include "temperature.h"
+ #include "fancheck.h"
+ #include "motion_control.h"
+@@ -550,6 +553,9 @@ bool __attribute__((noinline)) printer_recovering() {
+ // Currently only used in one place, allowed to be inlined
+ bool check_fsensor() {
+     return printJobOngoing()
++#ifdef IS_OFFLINE_PLAYBACK
++        && !is_playback_active
++#endif
+         && mcode_in_progress != 600
+         && !saved_printing
+         && !mesh_bed_leveling_flag
+@@ -7818,6 +7824,18 @@ void process_commands()
+ #endif //TMC2130_SERVICE_CODES_M910_M918
+ #endif // TMC2130
+ 
++#ifdef IS_OFFLINE_PLAYBACK
++    case 980:
++    {
++        const char *fname = strchr_pointer + 4;
++        while (*fname == ' ') ++fname;
++        if (*fname != '\0') {
++            is_playback_run(fname);
++        }
++    }
++    break;
++#endif // IS_OFFLINE_PLAYBACK
++
+     /*!
+     ### M350 - Set microstepping mode <a href="https://reprap.org/wiki/G-code#M350:_Set_microstepping_mode">M350: Set microstepping mode</a>
+     Printers with TMC2130 drivers have `X`, `Y`, `Z` and `E` as options. The steps-per-unit value is updated accordingly. Not all resolutions are valid!
+@@ -8874,7 +8892,11 @@ static void handleSafetyTimer()
+ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument set in Marlin.h
+ {
+ #ifdef FILAMENT_SENSOR
++#ifdef IS_OFFLINE_PLAYBACK
++    if (!is_playback_active && fsensor.update()) {
++#else
+     if (fsensor.update()) {
++#endif
+         lcd_draw_update = 1; //cause lcd update so that fsensor event polling can be done from the lcd draw routine.
+     }
+ #endif
+@@ -8888,7 +8910,11 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
+    const int KILL_DELAY = 10000;
+ #endif
+ 
++#ifdef IS_OFFLINE_PLAYBACK
++    if (!is_playback_active && buflen < (BUFSIZE-1)){
++#else
+     if(buflen < (BUFSIZE-1)){
++#endif
+         get_command();
+     }
+ 
+@@ -8963,6 +8989,9 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
+     }
+   #endif
+   check_axes_activity();
++#ifdef IS_OFFLINE_PLAYBACK
++  if (!is_playback_active)
++#endif
+   MMU2::mmu2.mmu_loop();
+ 
+   lcd_knob_update();
+diff --git a/Firmware/SdFile.h b/Firmware/SdFile.h
+index 13df9c02..a03d8940 100644
+--- a/Firmware/SdFile.h
++++ b/Firmware/SdFile.h
+@@ -62,6 +62,9 @@ public:
+ 
+   bool openFilteredGcode(SdBaseFile* dirFile, const char* path);
+   int16_t readFilteredGcode();
++  int16_t readRaw(void* buf, uint16_t nbyte) { return read(buf, nbyte); }
+   bool seekSetFilteredGcode(uint32_t pos);
+   int16_t write(const void* buf, uint16_t nbyte);
+   void write(const char* str);
+diff --git a/Firmware/cardreader.cpp b/Firmware/cardreader.cpp
+index 15afb101..e83266f5 100644
+--- a/Firmware/cardreader.cpp
++++ b/Firmware/cardreader.cpp
+@@ -1040,4 +1040,39 @@ bool CardReader::FileExists(const char* filename)
+     return exists;
+ }
+ 
++__attribute__((noinline))
++bool CardReader::openRawFile(SdFile &outFile, const char* name)
++{
++  if (!mounted || !name || !name[0]) return false;
++  const char *p = name;
++  SdFile *base = curDir;
++  SdFile sub1, sub2;
++  bool use_sub1 = false;
++  if (*p == '/') {
++    base = &root;
++    while (*p == '/') ++p;
++  }
++  while (const char *slash = strchr(p, '/')) {
++    char seg[13];
++    size_t len = (size_t)(slash - p);
++    if (len == 0) { p = slash + 1; continue; }
++    if (len >= sizeof(seg)) return false;
++    memcpy(seg, p, len);
++    seg[len] = '\0';
++    SdFile *next = use_sub1 ? &sub2 : &sub1;
++    if (next->isOpen()) next->close();
++    if (!next->open(base, seg, O_READ) || !next->isDir()) {
++      next->close();
++      return false;
++    }
++    base = next;
++    use_sub1 = !use_sub1;
++    p = slash + 1;
++  }
++  if (!*p) return false;
++  return outFile.open(base, p, O_READ);
++}
++
+ #endif //SDSUPPORT
+diff --git a/Firmware/cardreader.h b/Firmware/cardreader.h
+index db3bbb50..70508e23 100644
+--- a/Firmware/cardreader.h
++++ b/Firmware/cardreader.h
+@@ -36,6 +36,9 @@ public:
+   void checkautostart(bool x);
+   void openFileWrite(const char* name);
+   void openFileReadFilteredGcode(const char* name, bool replace_current = false);
++  bool openRawFile(SdFile &outFile, const char* name);
+   void openLogFile(const char* name);
+   void removeFile(const char* name);
+   void closefile(bool store_location=false);
+diff --git a/Firmware/power_panic.cpp b/Firmware/power_panic.cpp
+index 55c790cf..dffafd9d 100644
+--- a/Firmware/power_panic.cpp
++++ b/Firmware/power_panic.cpp
+@@ -21,6 +21,9 @@
+ #include "tmc2130.h"
+ #include "temperature.h"
+ #include "ultralcd.h"
++#include "is_playback.h"
+ 
+ static const char MSG_INT4[] PROGMEM = "INT4";
+ 
+@@ -38,6 +41,14 @@ static void uvlo_drain_reset() {
+ 
+ 
+ void uvlo_() {
++#ifdef IS_OFFLINE_PLAYBACK
++    if (is_playback_active) {
++        is_playback_active = 0;
++        disable_x(); disable_y(); disable_e0();
++        disable_heater();
++        uvlo_drain_reset();
++    }
++#endif
+     unsigned long time_start = _millis();
+ 
+     // True if a print is already saved to RAM
+@@ -310,6 +321,14 @@ void setup_uvlo_interrupt() {
+ 
+ ISR(INT4_vect) {
+     EIMSK &= ~(1 << 4); //disable INT4 interrupt to make sure that this code will be executed just once
++#ifdef IS_OFFLINE_PLAYBACK
++    if (is_playback_active) {
++        is_playback_active = 0;
++        disable_x(); disable_y(); disable_e0();
++        disable_heater();
++        uvlo_drain_reset();
++    }
++#endif
+     SERIAL_ECHOLNRPGM(MSG_INT4);
+     if (eeprom_read_byte((uint8_t*)EEPROM_UVLO) == PowerPanic::NO_PENDING_RECOVERY)
+     {
+diff --git a/Firmware/stepper.cpp b/Firmware/stepper.cpp
+index 7cc41be6..9ddf9557 100644
+--- a/Firmware/stepper.cpp
++++ b/Firmware/stepper.cpp
+@@ -24,6 +24,9 @@
+ #include "Marlin.h"
+ #include "stepper.h"
+ #include "planner.h"
++#include "is_playback.h"
+ #include "temperature.h"
+ #include "ultralcd.h"
+ #include "lcd.h"
+@@ -266,11 +269,18 @@ ISR(TIMER1_COMPA_vect) {
+ 	if (sp < SP_min) SP_min = sp;
+ #endif //DEBUG_STACK_MONITOR
+ 
++#ifdef IS_OFFLINE_PLAYBACK
++    if (is_playback_active) {
++        is_playback_isr_step();
++    } else
++#endif
++    {
+ #ifdef LIN_ADVANCE
+-    advance_isr_scheduler();
++        advance_isr_scheduler();
+ #else
+-    isr();
++        isr();
+ #endif
++    }
+ 
+   // Don't run the ISR faster than possible
+   // Is there a 8us time left before the next interrupt triggers?
+diff --git a/Firmware/temperature.cpp b/Firmware/temperature.cpp
+index cee55b66..7a378d4a 100755
+--- a/Firmware/temperature.cpp
++++ b/Firmware/temperature.cpp
+@@ -1094,10 +1094,16 @@ int read_max6675()
+ }
+ #endif
+ 
++#include "is_playback.h"
+ #ifdef BABYSTEPPING
+ FORCE_INLINE static void applyBabysteps() {
+   for(uint8_t axis=0;axis<3;axis++)
+   {
++#ifdef IS_OFFLINE_PLAYBACK
++    if (is_playback_active && axis == Z_AXIS) continue;
++#endif
+     int curTodo=babystepsTodo[axis]; //get rid of volatile for performance
+ 
+     if(curTodo>0)
+diff --git a/Firmware/ultralcd.cpp b/Firmware/ultralcd.cpp
+index 2b3001de..a9ca9f9c 100644
+--- a/Firmware/ultralcd.cpp
++++ b/Firmware/ultralcd.cpp
+@@ -46,6 +46,9 @@
+ #include "Prusa_farm.h"
+ 
+ #include "power_panic.h"
++#include "is_playback.h"
+ 
+ static void lcd_sd_updir();
+ static void lcd_mesh_bed_leveling_settings();
+@@ -774,7 +777,11 @@ void lcd_status_screen()                          // NOT static due to using ins
+ 
+ 		prusa_statistics_update_from_status_screen();
+ 
++#ifdef IS_OFFLINE_PLAYBACK
++		if (!is_playback_active && lcd_commands_type != LcdCommands::Idle)
++#else
+ 		if (lcd_commands_type != LcdCommands::Idle)
++#endif
+ 			lcd_commands();
+ 	}
+ 
+@@ -1041,6 +1048,13 @@ void lcd_return_to_status()
+ //! @brief Pause print, disable nozzle heater, move to park position, send host action "paused"
+ void lcd_pause_print()
+ {
++#ifdef IS_OFFLINE_PLAYBACK
++    if (is_playback_active) {
++        is_playback_request_pause();
++        lcd_return_to_status();
++        return;
++    }
++#endif
+     stop_and_save_print_to_ram(0.0, -default_retraction);
+ 
+     SERIAL_ECHOLNRPGM(MSG_HOST_ACTION_PAUSED);
+@@ -4994,6 +5008,13 @@ bool resume_print_checks() {
+ //! as restore_print_from_ram_and_continue() calls lcd_update() internally.
+ void lcd_resume_print()
+ {
++#ifdef IS_OFFLINE_PLAYBACK
++    if (is_playback_active) {
++        is_playback_request_resume();
++        lcd_return_to_status();
++        return;
++    }
++#endif
+     // reset lcd and ensure we can resume first
+     if (!resume_print_checks()) return;
+ 
+@@ -5207,6 +5228,22 @@ static void lcd_main_menu()
+ 
+     MENU_ITEM_BACK_P(_T(MSG_INFO_SCREEN));
+ 
++#ifdef IS_OFFLINE_PLAYBACK
++    if (is_playback_active) {
++        if (babystep_allowed_strict()) {
++            MENU_ITEM_SUBMENU_P(_T(MSG_BABYSTEP_Z), lcd_babystep_z);
++        }
++        MENU_ITEM_SUBMENU_P(_T(MSG_TUNE), lcd_tune_menu);
++        if (is_playback_is_paused()) {
++            MENU_ITEM_FUNCTION_P(_T(MSG_RESUME_PRINT), lcd_resume_print);
++        } else {
++            MENU_ITEM_FUNCTION_P(_T(MSG_PAUSE_PRINT), lcd_pause_print);
++        }
++        MENU_ITEM_SUBMENU_P(_T(MSG_STOP_PRINT), lcd_sdcard_stop);
++    } else
++#endif
++    {
++
+ #ifdef RESUME_DEBUG
+     if (!saved_printing)
+         MENU_ITEM_FUNCTION_P(PSTR("tst - Save"), lcd_menu_test_save);
+@@ -5390,6 +5427,7 @@ static void lcd_main_menu()
+ #endif //HOST_SHUTOWN
+ 
+     MENU_ITEM_SUBMENU_P(_T(MSG_SUPPORT), lcd_support_menu);
++    }
+ 
+     MENU_END();
+ }
+@@ -5511,10 +5549,19 @@ static void lcd_tune_menu()
+ 		refresh_saved_feedrate_multiplier_in_ram();
+ 	);
+ 	MENU_ITEM_BACK_P(_T(MSG_MAIN));
++#ifdef IS_OFFLINE_PLAYBACK
++	if (!is_playback_active) {
++#endif
+ 	MENU_ITEM_EDIT_int3_P(_T(MSG_SPEED), &feedmultiply, 10, 999);
++#ifdef IS_OFFLINE_PLAYBACK
++	}
++#endif
+ 
+ 	menuitems_temperature_common();
+ 
++#ifdef IS_OFFLINE_PLAYBACK
++	if (!is_playback_active) {
++#endif
+ 	MENU_ITEM_EDIT_int3_P(_T(MSG_FLOW), &extrudemultiply, 10, 999);
+ #ifdef LA_LIVE_K
+ 	MENU_ITEM_EDIT_advance_K();
+@@ -5544,6 +5591,9 @@ static void lcd_tune_menu()
+         MENU_ITEM_SUBMENU_P(_T(MSG_BRIGHTNESS), lcd_backlight_menu);
+     }
+ #endif //LCD_BL_PIN
++#ifdef IS_OFFLINE_PLAYBACK
++	}
++#endif
+ 	MENU_END();
+ }
+ 
+@@ -5736,6 +5786,13 @@ void lcd_print_stop_finish()
+ 
+ void print_stop(bool interactive, bool unconditional_stop)
+ {
++#ifdef IS_OFFLINE_PLAYBACK
++    if (is_playback_active) {
++        is_playback_request_stop();
++        lcd_return_to_status();
++        return;
++    }
++#endif
+     // UnconditionalStop() will internally cause planner_abort_hard(), meaning we _cannot_ plan any
+     // more move in this call! Any further move must happen inside lcd_print_stop_finish(), which is
+     // called by the main loop one iteration later.
+@@ -7372,7 +7429,11 @@ static inline bool other_menu_expired()
+ void menu_lcd_lcdupdate_func(void)
+ {
+ #if (SDCARDDETECT > 0)
++#ifdef IS_OFFLINE_PLAYBACK
++	if (!is_playback_active && (IS_SD_INSERTED != lcd_oldcardstatus))
++#else
+ 	if ((IS_SD_INSERTED != lcd_oldcardstatus))
++#endif
+ 	{
+ 		if(menu_menu == lcd_sdcard_menu) {
+ 			// If the user is either inside the submenus

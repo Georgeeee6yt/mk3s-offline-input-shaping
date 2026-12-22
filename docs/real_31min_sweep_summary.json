@@ -1,0 +1,132 @@
+[
+  {
+    "case": "stock_1800x1200_unshaped",
+    "accel_xy_override": null,
+    "duration_s": 1883.18,
+    "duration_min": 31.39,
+    "total_blocks": 17052,
+    "safe_pause_blocks": 4091,
+    "ist_size_mb": 8.33,
+    "peak_accel_xy": [
+      1800.0,
+      1200.0
+    ],
+    "max_dom_hz": 20000.0,
+    "max_tot_hz": 27000.0,
+    "endpoint_err": {
+      "X": 0,
+      "Y": 0,
+      "Z": 0,
+      "E": 0
+    },
+    "overflow_count": 0,
+    "max_flow_base_mm3_s": 14.25,
+    "max_flow_pa_10ms_mm3_s": 60.13,
+    "max_flow_pa_1ms_mm3_s": 60.13,
+    "time_saved_pct": 0.0
+  },
+  {
+    "case": "stock_1800x1200_zv_hperrfb",
+    "accel_xy_override": null,
+    "duration_s": 1883.19,
+    "duration_min": 31.39,
+    "total_blocks": 17011,
+    "safe_pause_blocks": 4090,
+    "ist_size_mb": 8.31,
+    "peak_accel_xy": [
+      1800.0,
+      1200.0
+    ],
+    "max_dom_hz": 22000.0,
+    "max_tot_hz": 29000.0,
+    "endpoint_err": {
+      "X": 0,
+      "Y": 0,
+      "Z": 0,
+      "E": 0
+    },
+    "overflow_count": 0,
+    "max_flow_base_mm3_s": 14.25,
+    "max_flow_pa_10ms_mm3_s": 60.13,
+    "max_flow_pa_1ms_mm3_s": 60.13,
+    "time_saved_pct": -0.0
+  },
+  {
+    "case": "is_accel2500_zv_hperrfb",
+    "accel_xy_override": 2500.0,
+    "duration_s": 1754.47,
+    "duration_min": 29.24,
+    "total_blocks": 15575,
+    "safe_pause_blocks": 3198,
+    "ist_size_mb": 7.61,
+    "peak_accel_xy": [
+      2500.0,
+      2500.0
+    ],
+    "max_dom_hz": 22000.0,
+    "max_tot_hz": 30000.0,
+    "endpoint_err": {
+      "X": 0,
+      "Y": 0,
+      "Z": 0,
+      "E": 0
+    },
+    "overflow_count": 0,
+    "max_flow_base_mm3_s": 14.25,
+    "max_flow_pa_10ms_mm3_s": 60.13,
+    "max_flow_pa_1ms_mm3_s": 60.13,
+    "time_saved_pct": 6.83
+  },
+  {
+    "case": "is_accel3500_zv_hperrfb",
+    "accel_xy_override": 3500.0,
+    "duration_s": 1711.92,
+    "duration_min": 28.53,
+    "total_blocks": 15197,
+    "safe_pause_blocks": 3040,
+    "ist_size_mb": 7.42,
+    "peak_accel_xy": [
+      3500.0,
+      3500.0
+    ],
+    "max_dom_hz": 22000.0,
+    "max_tot_hz": 30000.0,
+    "endpoint_err": {
+      "X": 0,
+      "Y": 0,
+      "Z": 0,
+      "E": 0
+    },
+    "overflow_count": 0,
+    "max_flow_base_mm3_s": 14.25,
+    "max_flow_pa_10ms_mm3_s": 60.13,
+    "max_flow_pa_1ms_mm3_s": 60.13,
+    "time_saved_pct": 9.09
+  },
+  {
+    "case": "is_accel4000_zv_hperrfb",
+    "accel_xy_override": 4000.0,
+    "duration_s": 1697.2,
+    "duration_min": 28.29,
+    "total_blocks": 15037,
+    "safe_pause_blocks": 2959,
+    "ist_size_mb": 7.34,
+    "peak_accel_xy": [
+      4000.0,
+      4000.0
+    ],
+    "max_dom_hz": 22000.0,
+    "max_tot_hz": 30000.0,
+    "endpoint_err": {
+      "X": 0,
+      "Y": 0,
+      "Z": 0,
+      "E": 0
+    },
+    "overflow_count": 0,
+    "max_flow_base_mm3_s": 14.25,
+    "max_flow_pa_10ms_mm3_s": 60.13,
+    "max_flow_pa_1ms_mm3_s": 60.13,
+    "time_saved_pct": 9.88
+  }
+]

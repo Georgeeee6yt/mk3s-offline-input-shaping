@@ -1,0 +1,56 @@
+=== STOCK MK3S_ENGLISH ===
+AVR Memory Usage
+----------------
+Device: atmega2560
+
+Program:  230956 bytes (88.1% Full)
+(.text + .data + .bootloader)
+
+Data:       5665 bytes (69.2% Full)
+(.data + .bss + .noinit)
+
+
+   text	   data	    bss	    dec	    hex	filename
+ 230658	    298	   5367	 236323	  39b23	/home/antigravity/Prusa-Firmware/build_stock/build_gen/MK3S/MK3S_ENGLISH
+=== MOD MK3S_ENGLISH ===
+AVR Memory Usage
+----------------
+Device: atmega2560
+
+Program:  235546 bytes (89.9% Full)
+(.text + .data + .bootloader)
+
+Data:       5743 bytes (70.1% Full)
+(.data + .bss + .noinit)
+
+
+   text	   data	    bss	    dec	    hex	filename
+ 235244	    302	   5441	 240987	  3ad5b	/home/antigravity/Prusa-Firmware/build_is/build_gen/MK3S/MK3S_ENGLISH
+=== STOCK MK3S_lang_base ===
+AVR Memory Usage
+----------------
+Device: atmega2560
+
+Program:  248134 bytes (94.7% Full)
+(.text + .data + .bootloader)
+
+Data:       5654 bytes (69.0% Full)
+(.data + .bss + .noinit)
+
+
+   text	   data	    bss	    dec	    hex	filename
+ 247844	    290	   5364	 253498	  3de3a	/home/antigravity/Prusa-Firmware/build_stock/build_gen/MK3S/MK3S_lang_base
+=== MOD MK3S_lang_base ===
+AVR Memory Usage
+----------------
+Device: atmega2560
+
+Program:  252746 bytes (96.4% Full)
+(.text + .data + .bootloader)
+
+Data:       5734 bytes (70.0% Full)
+(.data + .bss + .noinit)
+
+
+   text	   data	    bss	    dec	    hex	filename
+ 252450	    296	   5438	 258184	  3f088	/home/antigravity/Prusa-Firmware/build_is/build_gen/MK3S/MK3S_lang_base
