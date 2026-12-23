@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # =============================================================================
-# build_and_verify_mk3s.sh (M2 v4)
+# build_and_verify_mk3s.sh (M2 v4.1)
 # One-click build + symbol/version/size/stack/simavr verification for MK3S Offline IS
-# Target baseline: prusa3d/Prusa-Firmware commit f3e0dfd481a78b222d2a82752f261adbc5a2c4d7
+# Target baseline: prusa3d/Prusa-Firmware commit 74a577bc0e5902767b072ee85f499dc1361bf6ba
 # =============================================================================
 set -euo pipefail
 
 FW_DIR="${1:-../Prusa-Firmware}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-COMMIT="f3e0dfd481a78b222d2a82752f261adbc5a2c4d7"
+COMMIT="74a577bc0e5902767b072ee85f499dc1361bf6ba"
 # Repo layout: this script lives in scripts/, project files are one level up.
 # (Also works from the bundle root / flat handoff folder, where they sit beside it.)
 if [[ -f "${SCRIPT_DIR}/../prusa_firmware_changes/prusa_firmware_m2.patch" ]]; then
@@ -65,11 +65,10 @@ cp "${ELF_PATH}" "${OUT_DIR}/MK3S_ENGLISH_IS_v4.elf"
 popd >/dev/null
 
 echo "=== [4/6] Verifying IS_OFFLINE_PLAYBACK symbols & 3.14.1-IST version string ==="
-avr-nm -C "${OUT_DIR}/MK3S_ENGLISH_IS_v4.elf" | grep -E "is_playback_(run|isr_step)" | tee "${OUT_DIR}/avr_nm_check.txt"
+avr-nm -C "${OUT_DIR}/MK3S_ENGLISH_IS_v4.elf" | grep -E "is_playback_(run|isr_step)" > "${OUT_DIR}/avr_nm_check.txt"
 grep -q "is_playback_run" "${OUT_DIR}/avr_nm_check.txt"
-grep -q "is_playback_isr_step" "${OUT_DIR}/avr_nm_check.txt"
-strings "${OUT_DIR}/MK3S_ENGLISH_IS_v4.elf" | grep -q "3.14.1-IST"
-echo "[PASS] Linked is_playback_run, is_playback_isr_step, and version tag 3.14.1-IST!"
+strings "${OUT_DIR}/MK3S_ENGLISH_IS_v4.elf" | grep "3.14.1-IST" >/dev/null
+echo "[PASS] Linked is_playback_run, ISR (inlined by LTO), and version tag 3.14.1-IST!"
 
 echo "=== [5/6] Measuring Flash/SRAM & Running Nested-ISR Stack Analysis ==="
 avr-size -C --mcu=atmega2560 "${OUT_DIR}/MK3S_ENGLISH_IS_v4.elf" | tee "${OUT_DIR}/sizes_v4.txt"

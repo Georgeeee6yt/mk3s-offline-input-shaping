@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 1614afb7..8df7e31c 100644
+index 609c575..c652da8 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -217,6 +217,7 @@ set(FW_SOURCES
@@ -11,10 +11,10 @@ index 1614afb7..8df7e31c 100644
      language.c
      lcd.cpp
 diff --git a/Firmware/Filament_sensor.cpp b/Firmware/Filament_sensor.cpp
-index 0420b911..139a2750 100644
+index 0420b91..666d38e 100644
 --- a/Firmware/Filament_sensor.cpp
 +++ b/Firmware/Filament_sensor.cpp
-@@ -12,6 +12,9 @@
+@@ -12,6 +12,7 @@
  #include "planner.h"
  #include "temperature.h"
  #include "ultralcd.h"
@@ -22,7 +22,7 @@ index 0420b911..139a2750 100644
  
  #ifdef FILAMENT_SENSOR
  FSensorBlockRunout::FSensorBlockRunout() {
-@@ -134,6 +137,9 @@ void Filament_sensor::triggerFilamentRemoved() {
+@@ -134,6 +135,9 @@ void Filament_sensor::triggerFilamentRemoved() {
          )
          && !(
              saved_printing
@@ -33,10 +33,10 @@ index 0420b911..139a2750 100644
              || (lcd_commands_type == LcdCommands::Layer1Cal)
              || eeprom_read_byte((uint8_t *)EEPROM_WIZARD_ACTIVE)
 diff --git a/Firmware/Marlin_main.cpp b/Firmware/Marlin_main.cpp
-index 65d1799a..4a6756d1 100644
+index 2009923..dee4a86 100644
 --- a/Firmware/Marlin_main.cpp
 +++ b/Firmware/Marlin_main.cpp
-@@ -63,6 +63,9 @@
+@@ -63,6 +63,7 @@
  #include "planner.h"
  #include "host.h"
  #include "stepper.h"
@@ -44,7 +44,7 @@ index 65d1799a..4a6756d1 100644
  #include "temperature.h"
  #include "fancheck.h"
  #include "motion_control.h"
-@@ -550,6 +553,9 @@ bool __attribute__((noinline)) printer_recovering() {
+@@ -550,6 +551,9 @@ bool __attribute__((noinline)) printer_recovering() {
  // Currently only used in one place, allowed to be inlined
  bool check_fsensor() {
      return printJobOngoing()
@@ -54,7 +54,7 @@ index 65d1799a..4a6756d1 100644
          && mcode_in_progress != 600
          && !saved_printing
          && !mesh_bed_leveling_flag
-@@ -7818,6 +7824,18 @@ void process_commands()
+@@ -7757,6 +7761,18 @@ void process_commands()
  #endif //TMC2130_SERVICE_CODES_M910_M918
  #endif // TMC2130
  
@@ -73,7 +73,7 @@ index 65d1799a..4a6756d1 100644
      /*!
      ### M350 - Set microstepping mode <a href="https://reprap.org/wiki/G-code#M350:_Set_microstepping_mode">M350: Set microstepping mode</a>
      Printers with TMC2130 drivers have `X`, `Y`, `Z` and `E` as options. The steps-per-unit value is updated accordingly. Not all resolutions are valid!
-@@ -8874,7 +8892,11 @@ static void handleSafetyTimer()
+@@ -8813,7 +8829,11 @@ static void handleSafetyTimer()
  void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument set in Marlin.h
  {
  #ifdef FILAMENT_SENSOR
@@ -85,7 +85,7 @@ index 65d1799a..4a6756d1 100644
          lcd_draw_update = 1; //cause lcd update so that fsensor event polling can be done from the lcd draw routine.
      }
  #endif
-@@ -8888,7 +8910,11 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
+@@ -8827,7 +8847,11 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
     const int KILL_DELAY = 10000;
  #endif
  
@@ -97,7 +97,7 @@ index 65d1799a..4a6756d1 100644
          get_command();
      }
  
-@@ -8963,6 +8989,9 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
+@@ -8902,6 +8926,9 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
      }
    #endif
    check_axes_activity();
@@ -108,10 +108,10 @@ index 65d1799a..4a6756d1 100644
  
    lcd_knob_update();
 diff --git a/Firmware/SdFile.h b/Firmware/SdFile.h
-index 13df9c02..a03d8940 100644
+index 13df9c0..1b3372e 100644
 --- a/Firmware/SdFile.h
 +++ b/Firmware/SdFile.h
-@@ -62,6 +62,9 @@ public:
+@@ -62,6 +62,7 @@ public:
  
    bool openFilteredGcode(SdBaseFile* dirFile, const char* path);
    int16_t readFilteredGcode();
@@ -120,10 +120,10 @@ index 13df9c02..a03d8940 100644
    int16_t write(const void* buf, uint16_t nbyte);
    void write(const char* str);
 diff --git a/Firmware/cardreader.cpp b/Firmware/cardreader.cpp
-index 15afb101..e83266f5 100644
+index 15afb10..3391b26 100644
 --- a/Firmware/cardreader.cpp
 +++ b/Firmware/cardreader.cpp
-@@ -1040,4 +1040,39 @@ bool CardReader::FileExists(const char* filename)
+@@ -1040,4 +1040,37 @@ bool CardReader::FileExists(const char* filename)
      return exists;
  }
  
@@ -162,10 +162,10 @@ index 15afb101..e83266f5 100644
 +
  #endif //SDSUPPORT
 diff --git a/Firmware/cardreader.h b/Firmware/cardreader.h
-index db3bbb50..70508e23 100644
+index db3bbb5..6d42ecf 100644
 --- a/Firmware/cardreader.h
 +++ b/Firmware/cardreader.h
-@@ -36,6 +36,9 @@ public:
+@@ -36,6 +36,7 @@ public:
    void checkautostart(bool x);
    void openFileWrite(const char* name);
    void openFileReadFilteredGcode(const char* name, bool replace_current = false);
@@ -174,10 +174,10 @@ index db3bbb50..70508e23 100644
    void removeFile(const char* name);
    void closefile(bool store_location=false);
 diff --git a/Firmware/power_panic.cpp b/Firmware/power_panic.cpp
-index 55c790cf..dffafd9d 100644
+index 55c790c..d13fb34 100644
 --- a/Firmware/power_panic.cpp
 +++ b/Firmware/power_panic.cpp
-@@ -21,6 +21,9 @@
+@@ -21,6 +21,7 @@
  #include "tmc2130.h"
  #include "temperature.h"
  #include "ultralcd.h"
@@ -185,7 +185,7 @@ index 55c790cf..dffafd9d 100644
  
  static const char MSG_INT4[] PROGMEM = "INT4";
  
-@@ -38,6 +41,14 @@ static void uvlo_drain_reset() {
+@@ -38,6 +39,14 @@ static void uvlo_drain_reset() {
  
  
  void uvlo_() {
@@ -200,7 +200,7 @@ index 55c790cf..dffafd9d 100644
      unsigned long time_start = _millis();
  
      // True if a print is already saved to RAM
-@@ -310,6 +321,14 @@ void setup_uvlo_interrupt() {
+@@ -310,6 +319,14 @@ void setup_uvlo_interrupt() {
  
  ISR(INT4_vect) {
      EIMSK &= ~(1 << 4); //disable INT4 interrupt to make sure that this code will be executed just once
@@ -216,10 +216,10 @@ index 55c790cf..dffafd9d 100644
      if (eeprom_read_byte((uint8_t*)EEPROM_UVLO) == PowerPanic::NO_PENDING_RECOVERY)
      {
 diff --git a/Firmware/stepper.cpp b/Firmware/stepper.cpp
-index 7cc41be6..9ddf9557 100644
+index 16fad21..c996da6 100644
 --- a/Firmware/stepper.cpp
 +++ b/Firmware/stepper.cpp
-@@ -24,6 +24,9 @@
+@@ -24,6 +24,7 @@
  #include "Marlin.h"
  #include "stepper.h"
  #include "planner.h"
@@ -227,7 +227,7 @@ index 7cc41be6..9ddf9557 100644
  #include "temperature.h"
  #include "ultralcd.h"
  #include "lcd.h"
-@@ -266,11 +269,18 @@ ISR(TIMER1_COMPA_vect) {
+@@ -274,11 +275,18 @@ ISR(TIMER1_COMPA_vect) {
  	if (sp < SP_min) SP_min = sp;
  #endif //DEBUG_STACK_MONITOR
  
@@ -249,10 +249,10 @@ index 7cc41be6..9ddf9557 100644
    // Don't run the ISR faster than possible
    // Is there a 8us time left before the next interrupt triggers?
 diff --git a/Firmware/temperature.cpp b/Firmware/temperature.cpp
-index cee55b66..7a378d4a 100755
+index cee55b6..6b3242c 100755
 --- a/Firmware/temperature.cpp
 +++ b/Firmware/temperature.cpp
-@@ -1094,10 +1094,16 @@ int read_max6675()
+@@ -1094,10 +1094,14 @@ int read_max6675()
  }
  #endif
  
@@ -268,10 +268,10 @@ index cee55b66..7a378d4a 100755
  
      if(curTodo>0)
 diff --git a/Firmware/ultralcd.cpp b/Firmware/ultralcd.cpp
-index 2b3001de..a9ca9f9c 100644
+index f9a2b4f..6e0941b 100644
 --- a/Firmware/ultralcd.cpp
 +++ b/Firmware/ultralcd.cpp
-@@ -46,6 +46,9 @@
+@@ -46,6 +46,7 @@
  #include "Prusa_farm.h"
  
  #include "power_panic.h"
@@ -279,7 +279,7 @@ index 2b3001de..a9ca9f9c 100644
  
  static void lcd_sd_updir();
  static void lcd_mesh_bed_leveling_settings();
-@@ -774,7 +777,11 @@ void lcd_status_screen()                          // NOT static due to using ins
+@@ -770,7 +771,11 @@ void lcd_status_screen()                          // NOT static due to using ins
  
  		prusa_statistics_update_from_status_screen();
  
@@ -291,7 +291,7 @@ index 2b3001de..a9ca9f9c 100644
  			lcd_commands();
  	}
  
-@@ -1041,6 +1048,13 @@ void lcd_return_to_status()
+@@ -1043,6 +1048,13 @@ void lcd_return_to_status()
  //! @brief Pause print, disable nozzle heater, move to park position, send host action "paused"
  void lcd_pause_print()
  {
@@ -305,7 +305,7 @@ index 2b3001de..a9ca9f9c 100644
      stop_and_save_print_to_ram(0.0, -default_retraction);
  
      SERIAL_ECHOLNRPGM(MSG_HOST_ACTION_PAUSED);
-@@ -4994,6 +5008,13 @@ bool resume_print_checks() {
+@@ -4970,6 +4982,13 @@ bool resume_print_checks() {
  //! as restore_print_from_ram_and_continue() calls lcd_update() internally.
  void lcd_resume_print()
  {
@@ -319,7 +319,7 @@ index 2b3001de..a9ca9f9c 100644
      // reset lcd and ensure we can resume first
      if (!resume_print_checks()) return;
  
-@@ -5207,6 +5228,22 @@ static void lcd_main_menu()
+@@ -5183,6 +5202,22 @@ static void lcd_main_menu()
  
      MENU_ITEM_BACK_P(_T(MSG_INFO_SCREEN));
  
@@ -342,7 +342,7 @@ index 2b3001de..a9ca9f9c 100644
  #ifdef RESUME_DEBUG
      if (!saved_printing)
          MENU_ITEM_FUNCTION_P(PSTR("tst - Save"), lcd_menu_test_save);
-@@ -5390,6 +5427,7 @@ static void lcd_main_menu()
+@@ -5363,6 +5398,7 @@ static void lcd_main_menu()
  #endif //HOST_SHUTOWN
  
      MENU_ITEM_SUBMENU_P(_T(MSG_SUPPORT), lcd_support_menu);
@@ -350,7 +350,7 @@ index 2b3001de..a9ca9f9c 100644
  
      MENU_END();
  }
-@@ -5511,10 +5549,19 @@ static void lcd_tune_menu()
+@@ -5484,10 +5520,19 @@ static void lcd_tune_menu()
  		refresh_saved_feedrate_multiplier_in_ram();
  	);
  	MENU_ITEM_BACK_P(_T(MSG_MAIN));
@@ -370,7 +370,7 @@ index 2b3001de..a9ca9f9c 100644
  	MENU_ITEM_EDIT_int3_P(_T(MSG_FLOW), &extrudemultiply, 10, 999);
  #ifdef LA_LIVE_K
  	MENU_ITEM_EDIT_advance_K();
-@@ -5544,6 +5591,9 @@ static void lcd_tune_menu()
+@@ -5517,6 +5562,9 @@ static void lcd_tune_menu()
          MENU_ITEM_SUBMENU_P(_T(MSG_BRIGHTNESS), lcd_backlight_menu);
      }
  #endif //LCD_BL_PIN
@@ -380,7 +380,7 @@ index 2b3001de..a9ca9f9c 100644
  	MENU_END();
  }
  
-@@ -5736,6 +5786,13 @@ void lcd_print_stop_finish()
+@@ -5709,6 +5757,13 @@ void lcd_print_stop_finish()
  
  void print_stop(bool interactive, bool unconditional_stop)
  {
@@ -394,7 +394,7 @@ index 2b3001de..a9ca9f9c 100644
      // UnconditionalStop() will internally cause planner_abort_hard(), meaning we _cannot_ plan any
      // more move in this call! Any further move must happen inside lcd_print_stop_finish(), which is
      // called by the main loop one iteration later.
-@@ -7372,7 +7429,11 @@ static inline bool other_menu_expired()
+@@ -7345,7 +7400,11 @@ static inline bool other_menu_expired()
  void menu_lcd_lcdupdate_func(void)
  {
  #if (SDCARDDETECT > 0)
