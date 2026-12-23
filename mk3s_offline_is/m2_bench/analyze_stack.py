@@ -236,44 +236,54 @@ def main() -> int:
     ram = get_ram_summary(elf_path)
 
     def make_ms(excl_pred=None):
+        # Results reached through a call cycle depend on where the walk entered the cycle,
+        # so they must not be cached: caching them made the totals vary with set ordering
+        # (PYTHONHASHSEED) and could under-report the worst case.
         memo: Dict[str, Tuple[int, List[str]]] = {}
 
-        def ms(fn: str, visiting: Optional[Set[str]] = None) -> Tuple[int, List[str]]:
-            if visiting is None:
-                visiting = set()
+        def walk(fn: str, visiting: List[str]) -> Tuple[int, List[str], int]:
+            """Return (bytes, path, lowest visiting index hit by a cycle; big = none)."""
+            none = 1 << 30
             if excl_pred and excl_pred(fn):
-                return (0, [])
+                return (0, [], none)
             if fn in memo:
-                return memo[fn]
+                return (*memo[fn], none)
             if fn not in funcs:
-                return (0, [fn + "(ext)"])
+                return (0, [fn + "(ext)"], none)
             if fn in visiting:
-                return (0, [fn + "(CYCLE)"])
-            visiting.add(fn)
+                return (0, [fn + "(CYCLE)"], visiting.index(fn))
+            depth = len(visiting)
+            visiting.append(fn)
             f = funcs[fn]
-            best_c = 0
+            low = none
+            best_c, best_t = 0, 0
             best_p: List[str] = []
-            for c in f["calls"]:
+            best_tp: List[str] = []
+            for c in sorted(f["calls"]):
                 if excl_pred and excl_pred(c):
                     continue
-                cs, cp = ms(c, visiting)
+                cs, cp, cl = walk(c, visiting)
+                low = min(low, cl)
                 if cs + 3 > best_c:
-                    best_c = cs + 3
-                    best_p = cp
-            best_t = 0
-            best_tp: List[str] = []
-            for t in f["tail_calls"]:
+                    best_c, best_p = cs + 3, cp
+            for t in sorted(f["tail_calls"]):
                 if excl_pred and excl_pred(t):
                     continue
-                ts, tp = ms(t, visiting)
+                ts, tp, tl = walk(t, visiting)
+                low = min(low, tl)
                 if ts > best_t:
-                    best_t = ts
-                    best_tp = tp
-            visiting.remove(fn)
+                    best_t, best_tp = ts, tp
+            visiting.pop()
             tc = f["self_bytes"] + best_c
             res = (best_t, [f"{fn}(tail,{f['self_bytes']}B)"] + best_tp) if best_t > tc else (tc, [f"{fn}({f['self_bytes']}B)"] + best_p)
-            memo[fn] = res
-            return res
+            if low >= depth:  # no cycle escapes above this function
+                memo[fn] = res
+                low = none
+            return (*res, low)
+
+        def ms(fn: str) -> Tuple[int, List[str]]:
+            total, path, _ = walk(fn, [])
+            return total, path
 
         return ms
 
@@ -292,6 +302,7 @@ def main() -> int:
             or "get_command()" in n
             or "MMU2::MMU2::mmu_loop_inner" in n
             or "stop_and_save_print_to_ram" in n
+            or "restore_print_from_ram" in n  # only via fsensor.update(), guarded off
             or "lcd_commands()" in n
             or "CardReader::mount" in n
             or "CardReader::presort" in n
@@ -423,6 +434,9 @@ def main() -> int:
         elif "CardReader::openRawFile" in c:
             tc, tp = ms_nf(c)
             tag = " (pre-playback, lightweight walker, no presort)"
+        elif "is_park_move_axis" in c:
+            tc, tp = ms_playback_inactivity(c)
+            tag = " (playback guards active)"
         else:
             tc, tp = ms_nf(c)
             tag = ""
@@ -489,8 +503,23 @@ def main() -> int:
 
     total_pb_stack = base_to_ipr + worst_loop_callee_val + nested_isr_normal
     # Also compute ultra-conservative bound using FULL unguarded lcd_status_screen / manage_inactivity? No, note exact reason!
+    # The call graph has cycles, so the absolute longest path re-enters print restore / SD mount
+    # inside itself, which the firmware state rules out. Drop those to get a usable estimate.
+    def excl_reentry(n: str) -> bool:
+        return is_fatal(n) or any(
+            k in n
+            for k in (
+                "restore_print_from_ram",
+                "stop_and_save_print_to_ram",
+                "mmu_loop_inner",
+                "CardReader::presort",
+                "CardReader::mount",
+                "CardReader::printingHasFinished",
+            )
+        )
+
     # Also check stock Marlin worst-case during non-playback (G80/M45) + nested ISRs!
-    main_stock_total, main_stock_path = ms_nf("main")
+    main_stock_total, main_stock_path = make_ms(excl_reentry)("main")
     stock_nested_isr = v47_norm + v14_norm + max(isr_norms.get("__vector_17", 0), 149)  # conservative stock v17
     stock_v17_norm = ms_nf("__vector_17")[0] + 3
     stock_total_wc = main_stock_total + v47_norm + v14_norm + stock_v17_norm
@@ -512,10 +541,10 @@ def main() -> int:
     P(f"  [Check: What if a user triggers Stop -> print_stop() right on playback exit (still inside is_playback_run)?]")
     P(f"    base({base_to_ipr}) + print_stop({ps_val+3}) + nested_ISR({v47_norm+v14_norm+stock_v17_norm}) = {base_to_ipr + ps_val + 3 + v47_norm + v14_norm + stock_v17_norm} B (margin vs 32B guard: {ram['free_ram_bytes'] - 32 - (base_to_ipr + ps_val + 3 + v47_norm + v14_norm + stock_v17_norm)} B)")
     P()
-    P(f"  [Stock Marlin Worst-Case (non-playback G80/M45 Wizard, static upper bound)]")
+    P(f"  [Stock Marlin Worst-Case (non-playback G80/M45, estimate excluding print-restore/SD-mount re-entry)]")
     P(f"    main() worst-case static call tree                   : {main_stock_total:4d} B  (path: {' -> '.join(main_stock_path[:6])})")
     P(f"    + 3-level nested ISR (v47={v47_norm} + v14={v14_norm} + stock_v17={stock_v17_norm}): {v47_norm + v14_norm + stock_v17_norm:4d} B")
-    P(f"    TOTAL CONSERVATIVE STOCK STACK                       : {stock_total_wc:4d} B")
+    P(f"    TOTAL ESTIMATED STOCK STACK                          : {stock_total_wc:4d} B")
     P(f"    HEADROOM (vs __bss_end / vs 32 B guard)              : {ram['free_ram_bytes'] - stock_total_wc:4d} B / {ram['free_ram_bytes'] - 32 - stock_total_wc:4d} B")
     P(f"    (Note: static call tree overcounts disjoint arg pushes inside process_commands() by {pc_f['max_extra_push']} B -> realistic stock ~{stock_main_pro_only + v47_norm + v14_norm + stock_v17_norm} B, margin vs 32B guard ~{ram['free_ram_bytes'] - 32 - (stock_main_pro_only + v47_norm + v14_norm + stock_v17_norm)} B)")
 

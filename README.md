@@ -75,14 +75,15 @@ PrusaSlicer G-code
 
 ### 資源佔用（`MK3S_ENGLISH`）
 
-下表為第四輪審查以正式版 v3.14.1 基底完整編譯的實測值
-（見 [`docs/README_M2_V4_1_FOR_CLAUDE.md`](docs/README_M2_V4_1_FOR_CLAUDE.md)）：
+下表為第五輪審查以正式版 v3.14.1 基底完整編譯的結果。堆疊為靜態估計，尚未在實機量測；
+先前文件寫的 608 B 出自分析工具的快取錯誤，已修正：
 
 | 項目 | 實測值 |
 |---|---|
-| Flash | 243,150 B（92.8%；原廠 230,756 B），剩餘約 10,802 B |
+| Flash | 243,342 B（92.8%；原廠 230,756 B），剩餘約 10,610 B |
 | 靜態 SRAM | 6,355 / 8,192 B，剩餘約 1,837 B |
-| 播放時堆疊估計餘裕 | 約 608 B |
+| 播放時堆疊估計餘裕（靜態分析） | 約 957 B |
+| 非播放時堆疊估計餘裕（最壞為 XYZ 校正） | 約 381 B |
 | 停靠/恢復中按停止 | 最慢 224 ms 平順停下 |
 | LCD 卡頓 5–40 ms | 停靠停前速度鎖定 X 9 / Y 5 mm/s |
 
@@ -151,7 +152,8 @@ mk3s-offline-input-shaping/
 │   │                                  #   format_ist, sampler, simulator, report）
 │   ├── tests/                         # pytest 測試套件
 │   ├── tools/
-│   │   └── check_airprint.py          # M3 空跑 .ist 拆解校驗工具
+│   │   ├── check_airprint.py          # M3 空跑 .ist 拆解校驗工具
+│   │   └── generate_m3_airprint.py    # M3 空跑檔產生器
 │   ├── m2_bench/                      # simavr 基準（isr_bench.cpp）與堆疊分析
 │   └── output/                        # M1/M2 報告、圖表 PNG 與 JSON 數據
 ├── prusa_firmware_changes/            # Prusa-Firmware v3.14.1 (74a577bc) 改動
@@ -159,7 +161,7 @@ mk3s-offline-input-shaping/
 │   └── Firmware/
 │       ├── is_playback.h
 │       └── is_playback.cpp
-├── harness/                           # PC 端 C++ 閉迴路模擬（h.cpp, t4b.py, u.py）
+├── harness/                           # PC 端 C++ 閉迴路模擬（h.cpp, t4b.py, u.py, t_airprint.py）
 ├── scripts/
 │   └── build_and_verify_mk3s.sh       # 一鍵編譯 + 符號/版本/大小/堆疊/simavr 驗證
 ├── samples/
