@@ -43,7 +43,7 @@ PrusaSlicer G-code
 |---|---|---|
 | **M1** | Python 轉譯器、`.ist` v0.1 格式、二階振動模擬器 | ✅ 完成。`pytest` **30 passed / 1 skipped / 0 failed**（skip 為真實檔端到端測試，原始 G-code 未隨附）。報告：[`mk3s_offline_is/output/M1_REPORT.md`](mk3s_offline_is/output/M1_REPORT.md) |
 | **M2** | ATmega2560 韌體播放引擎，含四輪審查修正 v4.1（播放引擎未改；patch 改由 `git diff` 產生、基底更正為正式版 v3.14.1、編譯腳本 LTO/pipefail 修正） | ✅ 模擬、PC 閉迴路測試（[`harness/`](harness/)）與審查端完整韌體編譯完成。**尚未刷機。** 修正對照：[`docs/README_M2_V4_1_FOR_CLAUDE.md`](docs/README_M2_V4_1_FOR_CLAUDE.md) |
-| **M3** | 無耗材、不加熱、Z ≥ 25 mm 抬高空跑 5 關演練 | 🟡 操作手冊已更新 v4.1（紙上十字標記丟步檢查、5 組規格含新增 `M3_5FN` 風扇關卡）；repo 內目前仍為 v4 的 4 組空跑檔（[`samples/m3_airprint/`](samples/m3_airprint/)），v4.1 加長版 5 組 `.gcode`+`.ist` 待交付包補齊後放入，待 M2 放行後執行 |
+| **M3** | 無耗材、不加熱、Z ≥ 25 mm 抬高空跑 5 關演練 | 🟡 操作手冊與空跑檔皆已更新 v4.1：5 組（[`samples/m3_airprint/`](samples/m3_airprint/)，含新增 `M3_5FN` 風扇關卡，時長 66.57/20.98/90.96/183.41/268.62 秒）已補齊並經 `check_airprint.py` 校驗，待 M2 放行後執行 |
 | **M4** | 實印驗證 | ⬜ 未開始 |
 
 ### 安全與控制機制（M2 v4.1）
@@ -133,7 +133,7 @@ git clone https://github.com/prusa3d/Prusa-Firmware.git ../Prusa-Firmware
 
 ### 3. M3 安全空跑（M2 放行後）
 
-把空跑檔（v4.1 規格為 5 組：`M3_1X`、`M3_2SQ`、`M3_3SH`、`M3_5FN`、`M3_4FL`，各含 `.gcode` + `.ist`；repo 目前先放 v4 的 4 組，v4.1 加長版待補）複製到 SD 卡根目錄，
+把空跑檔（v4.1 共 5 組：`M3_1X`、`M3_2SQ`、`M3_3SH`、`M3_5FN`、`M3_4FL`，各含 `.gcode` + `.ist`，位於 `samples/m3_airprint/`）複製到 SD 卡根目錄，
 依 [`docs/測試操作手冊.md`](docs/測試操作手冊.md) 由簡到難逐關執行。
 全部為 Z ≥ 25 mm、不加熱（`M104 S0` / `M140 S0`）、不擠出（E = 0）、原廠加速度。
 
@@ -163,7 +163,7 @@ mk3s-offline-input-shaping/
 ├── scripts/
 │   └── build_and_verify_mk3s.sh       # 一鍵編譯 + 符號/版本/大小/堆疊/simavr 驗證
 ├── samples/
-│   └── m3_airprint/                   # M3 安全抬高空跑檔（目前 v4 的 4 組；v4.1 5 組待補）
+│   └── m3_airprint/                   # M3 安全抬高空跑檔（v4.1 五組，含 M3_5FN 風扇關卡）
 └── docs/
     ├── 測試操作手冊.md                 # M3 5 關安全空跑與復原手冊（v4.1）
     ├── README_M2_V4_FOR_CLAUDE.md     # M2 v4 審查修正對照表
