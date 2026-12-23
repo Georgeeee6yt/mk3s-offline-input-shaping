@@ -33,7 +33,7 @@ index 0420b91..666d38e 100644
              || (lcd_commands_type == LcdCommands::Layer1Cal)
              || eeprom_read_byte((uint8_t *)EEPROM_WIZARD_ACTIVE)
 diff --git a/Firmware/Marlin_main.cpp b/Firmware/Marlin_main.cpp
-index 2009923..dee4a86 100644
+index 2009923..a560b9f 100644
 --- a/Firmware/Marlin_main.cpp
 +++ b/Firmware/Marlin_main.cpp
 @@ -63,6 +63,7 @@
@@ -54,7 +54,7 @@ index 2009923..dee4a86 100644
          && mcode_in_progress != 600
          && !saved_printing
          && !mesh_bed_leveling_flag
-@@ -7757,6 +7761,18 @@ void process_commands()
+@@ -7757,6 +7761,32 @@ void process_commands()
  #endif //TMC2130_SERVICE_CODES_M910_M918
  #endif // TMC2130
  
@@ -64,7 +64,21 @@ index 2009923..dee4a86 100644
 +        const char *fname = strchr_pointer + 4;
 +        while (*fname == ' ') ++fname;
 +        if (*fname != '\0') {
-+            is_playback_run(fname);
++            const IstError is_err = is_playback_run(fname);
++            // A user stop has already queued StopPrint. Any other failure must end the job here,
++            // otherwise the G-code after M980 would run on as if playback had succeeded.
++            if (is_err != IST_OK && lcd_commands_type != LcdCommands::StopPrint) {
++                disable_heater();
++                SERIAL_ECHO_START;
++                SERIAL_ECHOPGM("IS ERR ");
++                SERIAL_ECHOLN((int)is_err);
++                lcd_update_enable(false);
++                lcd_clear();
++                lcd_printf_P(PSTR("IS ERR %d\nPrint stopped.\nNote the number,\nthen press the knob"), (int)is_err);
++                marlin_wait_for_click();
++                lcd_update_enable(true);
++                print_stop(true, false);
++            }
 +        }
 +    }
 +    break;
@@ -73,7 +87,7 @@ index 2009923..dee4a86 100644
      /*!
      ### M350 - Set microstepping mode <a href="https://reprap.org/wiki/G-code#M350:_Set_microstepping_mode">M350: Set microstepping mode</a>
      Printers with TMC2130 drivers have `X`, `Y`, `Z` and `E` as options. The steps-per-unit value is updated accordingly. Not all resolutions are valid!
-@@ -8813,7 +8829,11 @@ static void handleSafetyTimer()
+@@ -8813,7 +8843,11 @@ static void handleSafetyTimer()
  void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument set in Marlin.h
  {
  #ifdef FILAMENT_SENSOR
@@ -85,7 +99,7 @@ index 2009923..dee4a86 100644
          lcd_draw_update = 1; //cause lcd update so that fsensor event polling can be done from the lcd draw routine.
      }
  #endif
-@@ -8827,7 +8847,11 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
+@@ -8827,7 +8861,11 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
     const int KILL_DELAY = 10000;
  #endif
  
@@ -97,7 +111,7 @@ index 2009923..dee4a86 100644
          get_command();
      }
  
-@@ -8902,6 +8926,9 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
+@@ -8902,6 +8940,9 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
      }
    #endif
    check_axes_activity();
