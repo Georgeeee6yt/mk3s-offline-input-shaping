@@ -276,9 +276,10 @@ def main() -> int:
             visiting.pop()
             tc = f["self_bytes"] + best_c
             res = (best_t, [f"{fn}(tail,{f['self_bytes']}B)"] + best_tp) if best_t > tc else (tc, [f"{fn}({f['self_bytes']}B)"] + best_p)
-            if low >= depth:  # no cycle escapes above this function
+            # Only memoize when the entire reachable subgraph is acyclic (low == none);
+            # when low == depth a cycle closed on fn itself, so res depends on SCC entry order.
+            if low == none:
                 memo[fn] = res
-                low = none
             return (*res, low)
 
         def ms(fn: str) -> Tuple[int, List[str]]:
@@ -492,6 +493,16 @@ def main() -> int:
     worst_direct_name, worst_direct_val, worst_direct_path = max(pb_callees, key=lambda x: x[1])
     worst_lcd_val = max(lcd_direct_t + 3, worst_menu[1])
     worst_lcd_name = worst_menu[0] if worst_menu[1] >= lcd_direct_t + 3 else mu_name
+
+    # is_park_move_axis() also calls lcd_update(0) (indirect eijmp), so include its own frame
+    # stacked above worst_lcd_val when computing the worst playback LCD depth.
+    for c in sorted(ipr_f["calls"]):
+        if "is_park_move_axis" in c and c in funcs:
+            park_lcd_val = 3 + funcs[c]["self_bytes"] + worst_lcd_val
+            if park_lcd_val > worst_lcd_val:
+                worst_lcd_val = park_lcd_val
+                worst_lcd_name = f"{c} -> {worst_lcd_name}"
+                P(f"    [park->lcd_update] {worst_lcd_name:40s} total={park_lcd_val:4d} B (park_self={funcs[c]['self_bytes']}B + lcd={max(lcd_direct_t + 3, worst_menu[1])}B)")
 
     # Also check openRawFile / print_stop (post-playback) separately
     open_val = max((v for n, v, _ in pb_callees if "openRawFile" in n), default=0)
