@@ -33,7 +33,7 @@ index 0420b91..666d38e 100644
              || (lcd_commands_type == LcdCommands::Layer1Cal)
              || eeprom_read_byte((uint8_t *)EEPROM_WIZARD_ACTIVE)
 diff --git a/Firmware/Marlin_main.cpp b/Firmware/Marlin_main.cpp
-index 2009923..6d2b988 100644
+index 2009923..f3601fd 100644
 --- a/Firmware/Marlin_main.cpp
 +++ b/Firmware/Marlin_main.cpp
 @@ -63,6 +63,7 @@
@@ -54,7 +54,7 @@ index 2009923..6d2b988 100644
          && mcode_in_progress != 600
          && !saved_printing
          && !mesh_bed_leveling_flag
-@@ -7757,6 +7761,47 @@ void process_commands()
+@@ -7757,6 +7761,48 @@ void process_commands()
  #endif //TMC2130_SERVICE_CODES_M910_M918
  #endif // TMC2130
  
@@ -68,12 +68,16 @@ index 2009923..6d2b988 100644
 +               && *fend != '\r' && *fend != '\n' && *fend != ';' && *fend != '*') {
 +            ++fend;
 +        }
-+        *fend = '\0';
++        // Zero the whole tail, not just one byte: cmdqueue_pop_front() skips zeros to find the
++        // next command and would otherwise take leftover text ("*55") as a command.
++        while (*fend != '\0') *fend++ = '\0';
 +
 +        const IstError is_err = (*fname != '\0') ? is_playback_run(fname) : IST_ERR_OPEN_FAIL;
 +        // A user stop (IST_ERR_ABORTED) has already queued StopPrint. Any other failure must
 +        // end the job immediately before waiting for a click so get_command()/fsensor cannot
 +        // read post-M980 G-code or trigger runout/SD-EOF while the error screen is shown.
++        // This includes IST_ERR_POWER_LOSS: after a brief dip the MCU survives with X/Y/E
++        // released, so carrying on with the G-code would move from an unknown position.
 +        if (is_err != IST_OK
 +            && is_err != IST_ERR_ABORTED
 +            && lcd_commands_type != LcdCommands::StopPrint) {
@@ -81,9 +85,6 @@ index 2009923..6d2b988 100644
 +            SERIAL_ECHO_START;
 +            SERIAL_ECHOPGM("IS ERR ");
 +            SERIAL_ECHOLN((int)is_err);
-+            if (is_err == IST_ERR_POWER_LOSS) {
-+                break;
-+            }
 +            if (get_temp_error()) {
 +                print_stop(true, false);
 +                break;
@@ -102,7 +103,7 @@ index 2009923..6d2b988 100644
      /*!
      ### M350 - Set microstepping mode <a href="https://reprap.org/wiki/G-code#M350:_Set_microstepping_mode">M350: Set microstepping mode</a>
      Printers with TMC2130 drivers have `X`, `Y`, `Z` and `E` as options. The steps-per-unit value is updated accordingly. Not all resolutions are valid!
-@@ -8813,7 +8858,11 @@ static void handleSafetyTimer()
+@@ -8813,7 +8859,11 @@ static void handleSafetyTimer()
  void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument set in Marlin.h
  {
  #ifdef FILAMENT_SENSOR
@@ -114,7 +115,7 @@ index 2009923..6d2b988 100644
          lcd_draw_update = 1; //cause lcd update so that fsensor event polling can be done from the lcd draw routine.
      }
  #endif
-@@ -8827,7 +8876,11 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
+@@ -8827,7 +8877,11 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
     const int KILL_DELAY = 10000;
  #endif
  
@@ -126,7 +127,7 @@ index 2009923..6d2b988 100644
          get_command();
      }
  
-@@ -8902,6 +8955,9 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
+@@ -8902,6 +8956,9 @@ void manage_inactivity(bool ignore_stepper_queue/*=false*/) //default argument s
      }
    #endif
    check_axes_activity();
